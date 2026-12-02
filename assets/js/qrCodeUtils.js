@@ -5,13 +5,13 @@ const buildQrCodeOptions = (qrCodeUrl) => ({
     color: "#fff",
   },
   cornersDotOptions: {
-    type: 'dot'
+    type: "dot",
   },
   cornersSquareOptions: {
-    type: 'square'
+    type: "square",
   },
   dotsOptions: {
-    color: '#000000',
+    color: "#000000",
     type: "dots",
   },
   imageOptions: {
@@ -21,32 +21,37 @@ const buildQrCodeOptions = (qrCodeUrl) => ({
   data: qrCodeUrl || "",
   height: 300,
   type: "svg",
-  width: 300
+  width: 300,
 });
 
 export const appendQrCode = (qrCodeCanvasElement) => {
-  const qrCodeUrl = qrCodeCanvasElement.getAttribute("data-qr-code-url")
+  const qrCodeUrl = qrCodeCanvasElement.getAttribute("data-qr-code-url");
 
-  const qrCodeOptions = buildQrCodeOptions(qrCodeUrl)
-  const qrCode = new QRCodeStyling(qrCodeOptions)
+  const qrCodeOptions = buildQrCodeOptions(qrCodeUrl);
+  const qrCode = new QRCodeStyling(qrCodeOptions);
 
   qrCode.append(qrCodeCanvasElement);
-}
+};
 
 export const initQrDownload = (button) => {
   const qrCodeUrl = button.getAttribute("data-qr-code-url");
-  const qrCodeFilename = button.getAttribute("data-qr-code-filename") || qrCodeUrl || "qrcode";
-  const qrCodeFileExtension = button.getAttribute("data-qr-code-file-extension") || "png";
+  const qrCodeFilename =
+    button.getAttribute("data-qr-code-filename") || qrCodeUrl || "qrcode";
+  const qrCodeFileExtension =
+    button.getAttribute("data-qr-code-file-extension") || "png";
 
-  const qrCodeOptions = buildQrCodeOptions(qrCodeUrl)
-  const qrCode = new QRCodeStyling(qrCodeOptions)
+  const qrCodeOptions = buildQrCodeOptions(qrCodeUrl);
+  const qrCode = new QRCodeStyling(qrCodeOptions);
 
   const clickEventListener = () => {
-    qrCode.download({ name: qrCodeFilename, extension: qrCodeFileExtension })
+    qrCode
+      .download({ name: qrCodeFilename, extension: qrCodeFileExtension })
       .then() // Do nothing
-      .catch(err => { console.log(`Error: ${err}`) })
+      .catch((err) => {
+        console.log(`Error: ${err}`);
+      });
   };
 
-  button && button.addEventListener('click', clickEventListener);
+  button && button.addEventListener("click", clickEventListener);
   return clickEventListener;
-}
+};
