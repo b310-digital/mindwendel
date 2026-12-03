@@ -125,13 +125,15 @@ COPY config/runtime.exs config/
 COPY rel rel
 RUN mix release
 
-# A release holds compiled applications only, so the SBOM scanner finds no Hex
-# package in the image. Keep the mix.lock entries of the applications in the
-# release, which leaves out build, development and test dependencies. Each
-# directory in the release's lib is named <application>-<version>.
-RUN ls _build/${MIX_ENV}/rel/mindwendel/lib | sed -e 's/-[0-9].*$//' -e 's/.*/  "&": /' > /tmp/release-applications \
-  && mkdir -p /sbom-manifests/backend-manifests \
-  && { echo '%{'; grep -F -f /tmp/release-applications mix.lock; echo '}'; } > /sbom-manifests/backend-manifests/mix.lock
+# The SBOM scanner finds no Hex package in a release, so the image carries a filtered mix.lock.
+# Turn each directory name in the release, such as phoenix-1.8.17, into its mix.lock key.
+RUN ls _build/${MIX_ENV}/rel/mindwendel/lib \
+  | sed -e 's/-[0-9].*$//' -e 's/.*/  "&": /' > /tmp/release-applications
+# Keep the mix.lock entries with those keys, which drops build, development and test dependencies.
+RUN mkdir -p /sbom-manifests/backend-manifests \
+  && grep -F -f /tmp/release-applications mix.lock > /tmp/release-entries
+# Wrap the entries in a map again, so the file is a valid mix.lock.
+RUN { echo '%{'; cat /tmp/release-entries; echo '}'; } > /sbom-manifests/backend-manifests/mix.lock
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
