@@ -7,6 +7,7 @@ Below, we provide detailed instructions on how to install and run mindwendel:
 - [Running on Docker Compose](#running-on-docker-compose)
 - [Running behind a reverse proxy](#running-behind-a-reverse-proxy)
 - [Running on Gigalixir](#running-on-gigalixir)
+- [Verifying the image SBOM](#verifying-the-image-sbom)
 
 ## Running on Docker Compose
 
@@ -251,3 +252,64 @@ Gigalixir.com is a plattform as a service that fully supports Elixir and Phoenix
 Follow the steps as described in [this guide](https://hexdocs.pm/phoenix/gigalixir.html#content).
 
 Note: Because of the releases.exs, Gigalixir automatically deploys the app as an elixir release. This is why `gigalixir run mix ecto.migrate` will not work. However, the Gigalixir team provides another utility command that helps with the migration `gigalixir ps:migrate`, see https://gigalixir.readthedocs.io/en/latest/database.html#how-to-run-migrations .
+
+## Verifying the image SBOM
+
+Every release attaches a CycloneDX JSON SBOM per platform image, such as
+`mindwendel-linux-amd64.cdx.json`, and signs it as an attestation on that
+platform image's digest. The attestation is signed by
+`.github/workflows/sbom.yml` from the release tag.
+
+mindwendel runs as an Elixir release and the frontend as a bundle, so neither
+leaves a package manifest in the image. The image therefore carries two sets of
+manifests in `/usr/share/mindwendel`, and the SBOM lists the packages from
+there:
+
+- `backend-manifests/mix.lock` holds the `mix.lock` entries of the Hex packages
+  in the release.
+- `frontend-manifests` holds the `package.json` of each runtime dependency of
+  the frontend.
+
+The SBOM contains the packages of the runtime image, the Hex packages of the
+release and the bundled frontend packages. It leaves out build, development and
+test dependencies.
+
+Its root component is the application mindwendel, with the release tag as
+version, the license `AGPL-3.0-only` and the package URL
+`pkg:github/b310-digital/mindwendel@v<version>`. b310 digital is named as
+supplier and as author of the SBOM. The platform image and its digest follow
+as the first entry of the component list.
+
+The release run fails before signing when an SBOM is not CycloneDX JSON or
+lacks Hex packages or npm packages. After the upload, the run fails when the
+release lacks the SBOM of a built platform.
+
+List the platform image digests of a release:
+
+```bash
+docker buildx imagetools inspect ghcr.io/b310-digital/mindwendel:<version>
+```
+
+Verify the attestation of one platform image. `--source-ref` rejects an
+attestation signed from any other ref, such as a branch:
+
+```bash
+gh attestation verify oci://ghcr.io/b310-digital/mindwendel@sha256:<platform digest> \
+  --repo b310-digital/mindwendel \
+  --predicate-type https://cyclonedx.org/bom \
+  --signer-workflow b310-digital/mindwendel/.github/workflows/sbom.yml \
+  --source-ref refs/tags/v<version>
+```
+
+An SBOM signed by a manual run carries `refs/heads/master` or a `v*` tag as its
+source ref instead. Pass that ref to `--source-ref`.
+
+Download the SBOMs of a release and scan one with Grype:
+
+```bash
+gh release download v<version> --repo b310-digital/mindwendel --pattern '*.cdx.json'
+```
+
+```bash
+grype sbom:mindwendel-linux-amd64.cdx.json
+```

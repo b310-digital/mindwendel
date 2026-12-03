@@ -100,6 +100,18 @@ RUN npm install --prefix assets
 # compile assets
 RUN mix assets.deploy
 
+# The frontend ships as a bundle, so its packages leave no package.json in the
+# image and the SBOM scanner misses them. Keep only the package.json of each
+# runtime dependency. The lockfile names them: every package that is neither a
+# development dependency nor the link to a package in deps.
+RUN mkdir -p /sbom-manifests/frontend-manifests \
+  && node -e 'const path = require("path"); \
+    const packages = require("./assets/package-lock.json").packages; \
+    for (const [location, entry] of Object.entries(packages)) \
+      if (location && !entry.dev && !entry.link) \
+        console.log(path.join("assets", location, "package.json"));' \
+  | xargs cp --parents -t /sbom-manifests/frontend-manifests
+
 # Compile the release
 RUN mix compile
 
@@ -108,6 +120,14 @@ COPY config/runtime.exs config/
 
 COPY rel rel
 RUN mix release
+
+# A release holds compiled applications only, so the SBOM scanner finds no Hex
+# package in the image. Keep the mix.lock entries of the applications in the
+# release, which leaves out build, development and test dependencies. Each
+# directory in the release's lib is named <application>-<version>.
+RUN ls _build/${MIX_ENV}/rel/mindwendel/lib | sed -e 's/-[0-9].*$//' -e 's/.*/  "&": /' > /tmp/release-applications \
+  && mkdir -p /sbom-manifests/backend-manifests \
+  && { echo '%{'; grep -F -f /tmp/release-applications mix.lock; echo '}'; } > /sbom-manifests/backend-manifests/mix.lock
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
@@ -131,6 +151,7 @@ ENV MIX_ENV="prod"
 
 # Only copy the final release from the build stage
 COPY --from=production_builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/mindwendel ./
+COPY --from=production_builder /sbom-manifests/ /usr/share/mindwendel/
 
 USER nobody
 
