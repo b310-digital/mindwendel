@@ -63,6 +63,10 @@ WORKDIR /home/elixir/app
 USER elixir
 
 FROM base AS production_builder
+# jq reads the lockfile for the frontend SBOM manifests below.
+RUN apt-get update && apt-get install -y jq \
+  && apt-get clean && rm -f /var/lib/apt/lists/*_*
+
 # prepare build dir
 WORKDIR /app
 
@@ -103,14 +107,14 @@ RUN mix assets.deploy
 # The frontend ships as a bundle, so its packages leave no package.json in the
 # image and the SBOM scanner misses them. Keep only the package.json of each
 # runtime dependency. The lockfile names them: every package that is neither a
-# development dependency nor the link to a package in deps.
+# development dependency nor the link to a package in deps. The lockfile lists
+# a package in deps relative to assets, as ../deps/<package>.
 RUN mkdir -p /sbom-manifests/frontend-manifests \
-  && node -e 'const path = require("path"); \
-    const packages = require("./assets/package-lock.json").packages; \
-    for (const [location, entry] of Object.entries(packages)) \
-      if (location && !entry.dev && !entry.link) \
-        console.log(path.join("assets", location, "package.json"));' \
-  | xargs cp --parents -t /sbom-manifests/frontend-manifests
+  && jq -r '.packages | to_entries[] \
+    | select(.key != "" and (.value.dev | not) and (.value.link | not)) \
+    | (if .key | startswith("../") then .key | ltrimstr("../") else "assets/" + .key end) + "/package.json"' \
+    assets/package-lock.json > /tmp/frontend-manifests \
+  && xargs -a /tmp/frontend-manifests cp --parents -t /sbom-manifests/frontend-manifests
 
 # Compile the release
 RUN mix compile
