@@ -71,7 +71,7 @@ defmodule Mindwendel.MixProject do
       {:postgrex, "0.22.4"},
       {:sobelow, "0.14.1", only: [:dev, :test], runtime: false},
       {:credo, "1.7.19", only: [:dev, :test], runtime: false},
-      {:excoveralls, "~> 0.18"},
+      {:excoveralls, "~> 0.18", only: :test},
       {:telemetry_metrics, "1.1.0"},
       {:telemetry_poller, "1.3.0"},
       {:timex, "3.7.13"},
