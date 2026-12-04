@@ -57,6 +57,10 @@ mix format
 
 # Update translations
 mix gettext.extract --merge
+
+# Lint and format JS (assets/js)
+npm run lint --prefix assets
+npm run format-fix --prefix assets
 ```
 
 Access at: http://localhost:4000
@@ -67,6 +71,8 @@ Important: After every feature, plase execute the following commands and make su
 - `mix credo`
 - `mix format`
 - `mix gettext.extract --merge`
+- `npm run lint --prefix assets`
+- `npm run format-fix --prefix assets`
 
 ## Key Concepts
 
