@@ -1,9 +1,6 @@
 name: Create and publish a Docker image
 
-# Runs every time a change is pushed to `master` and every time a release is published.
 on:
-  push:
-    branches: ["master"]
   release:
     types: [published]
 
@@ -18,8 +15,6 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  # Each platform builds on a runner of its own architecture. An emulated arm64
-  # build of the Elixir release takes about 20 minutes.
   build:
     runs-on: ${{ matrix.runner }}
     permissions:
@@ -52,25 +47,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (labels, annotations) for Docker
+      - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@030e881283bb7a6894de51c315a6bfe6a94e05cf # v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-        env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest
+          # A release v1.2.3 is tagged 1.2.3, and latest unless it is a prerelease.
+          tags: type=semver,pattern={{version}}
 
-      # The image is pushed without a tag. The merge job tags the multi-arch
-      # manifest that points at both platform images.
       - name: Build and push Docker image by digest
         id: build
         uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7
         with:
           platforms: ${{ matrix.platform }}
-          provenance: false
           target: production
           labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.suffix }}
           cache-to: type=gha,scope=${{ matrix.suffix }},mode=max
@@ -115,32 +106,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata (tags, annotations) for Docker
+      - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@030e881283bb7a6894de51c315a6bfe6a94e05cf # v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            # branch event
-            type=ref,event=branch
-            # set latest tag for default branch
-            type=raw,value=latest,enable={{is_default_branch}}
-            #semver for tag:
-            type=semver,pattern={{version}}
-        env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+          # A release v1.2.3 is tagged 1.2.3, and latest unless it is a prerelease.
+          tags: type=semver,pattern={{version}}
 
       - name: Create and push multi-arch manifest
         working-directory: /tmp/digests
         env:
           IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
         run: |
-          # One argument per tag and per annotation, because an annotation
-          # such as the description contains spaces.
-          mapfile -t args < <(jq -r '
-            (.tags[] | "--tag", .),
-            (.annotations[] | "--annotation", .)' <<< "$DOCKER_METADATA_OUTPUT_JSON")
-          docker buildx imagetools create "${args[@]}" \
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf "${IMAGE_REF}@sha256:%s " *)
 
       - name: Inspect image
