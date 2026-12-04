@@ -86,6 +86,10 @@ jobs:
       # An image scan skips mix.lock by default. The extra cataloger reads the
       # Hex packages of the release from the mix.lock the image carries in
       # /usr/share/mindwendel/backend-manifests.
+      #
+      # By default Syft also lists every file a package installed, with its
+      # checksums. A vulnerability scan reads the packages only, so the file
+      # entries are turned off.
       - name: Generate the SBOM
         env:
           SYFT_IMAGE: ghcr.io/anchore/syft:v1.57.1@sha256:03215d0e98b661d0ecbc8575dbc14d65be1743b5de5df6410aecb7e80f95b060
@@ -93,7 +97,8 @@ jobs:
           PLATFORM: ${{ matrix.image.platform }}
         run: |
           file="${GITHUB_REPOSITORY#*/}-${PLATFORM}.cdx.json"
-          docker run --rm -e SYFT_CHECK_FOR_APP_UPDATE=false -v "$PWD:/out" \
+          docker run --rm -e SYFT_CHECK_FOR_APP_UPDATE=false \
+            -e SYFT_FILE_METADATA_SELECTION=none -v "$PWD:/out" \
             "$SYFT_IMAGE" "registry:${IMAGE}" \
             --select-catalogers "+elixir-mix-lock-cataloger" \
             -o "cyclonedx-json=/out/${file}"
