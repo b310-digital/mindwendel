@@ -63,6 +63,10 @@ WORKDIR /home/elixir/app
 USER elixir
 
 FROM base AS production_builder
+# jq reads the lockfile for the frontend SBOM manifests below.
+RUN apt-get update && apt-get install -y jq \
+  && apt-get clean && rm -f /var/lib/apt/lists/*_*
+
 # prepare build dir
 WORKDIR /app
 
@@ -100,6 +104,18 @@ RUN npm install --prefix assets
 # compile assets
 RUN mix assets.deploy
 
+# The frontend ships as a bundle, so its packages leave no package.json in the
+# image and the SBOM scanner misses them. Keep only the package.json of each
+# runtime dependency. The lockfile names them: every package that is neither a
+# development dependency nor the link to a package in deps. The lockfile lists
+# a package in deps relative to assets, as ../deps/<package>.
+RUN mkdir -p /sbom-manifests/frontend-manifests \
+  && jq -r '.packages | to_entries[] \
+    | select(.key != "" and (.value.dev | not) and (.value.link | not)) \
+    | (if .key | startswith("../") then .key | ltrimstr("../") else "assets/" + .key end) + "/package.json"' \
+    assets/package-lock.json > /tmp/frontend-manifests \
+  && xargs -a /tmp/frontend-manifests cp --parents -t /sbom-manifests/frontend-manifests
+
 # Compile the release
 RUN mix compile
 
@@ -108,6 +124,16 @@ COPY config/runtime.exs config/
 
 COPY rel rel
 RUN mix release
+
+# The SBOM scanner finds no Hex package in a release, so the image carries a filtered mix.lock.
+# Turn each directory name in the release, such as phoenix-1.8.17, into its mix.lock key.
+RUN ls _build/${MIX_ENV}/rel/mindwendel/lib \
+  | sed -e 's/-[0-9].*$//' -e 's/.*/  "&": /' > /tmp/release-applications
+# Keep the mix.lock entries with those keys, which drops build, development and test dependencies.
+RUN mkdir -p /sbom-manifests/backend-manifests \
+  && grep -F -f /tmp/release-applications mix.lock > /tmp/release-entries
+# Wrap the entries in a map again, so the file is a valid mix.lock.
+RUN { echo '%{'; cat /tmp/release-entries; echo '}'; } > /sbom-manifests/backend-manifests/mix.lock
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
@@ -131,6 +157,7 @@ ENV MIX_ENV="prod"
 
 # Only copy the final release from the build stage
 COPY --from=production_builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/mindwendel ./
+COPY --from=production_builder /sbom-manifests/ /usr/share/mindwendel/
 
 USER nobody
 
