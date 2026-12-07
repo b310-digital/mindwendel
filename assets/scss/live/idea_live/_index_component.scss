@@ -1,10 +1,151 @@
 // We would like to use the BEM css naming convention to avoid css collisions, see http://getbem.com/naming/
 
-.IndexComponent__IdeaLabelBadge {
-  @extend .badge;
-  @extend .rounded-pill;
-  display: inline-block !important; // override Bootstrap badge's inline-flex; required for text-truncate
+// Idea cards colored by their labels:
+// The card background is the label color (one label) or a gradient across all label colors
+// (several labels). The `IdeaCardLabelBackground` hook sets it as `--idea-card-bg`.
+// The content is shown on separate light panels, so the text contrast is independent of the label colors.
+$idea-panel-bg: rgba(255, 255, 255, 0.92);
+$idea-panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+$idea-panel-radius: 0.5rem;
+$idea-action-icon-size: 0.875rem;
+
+// header row: label chips on the left, action icons on the right
+.IdeaCard__Header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+// A card without labels floats its actions right, as before, so the text wraps beside them.
+.IndexComponent__IdeaCard:not(.IdeaCard--labeled) .IdeaCard__Header {
+  float: right;
+  margin-left: 1rem;
+}
+
+.IdeaCard__Actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+
+  // Each icon gets a centered square box of the same size, which removes the inline line gap below it.
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: $idea-action-icon-size;
+    height: $idea-action-icon-size;
+    // the underline would show the whitespace around each icon as a dash
+    text-decoration: none;
+  }
+
+  .bi,
+  .bi::before {
+    display: block;
+    font-size: $idea-action-icon-size;
+    line-height: 1;
+  }
+}
+
+.IdeaCard__LabelChips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+// minimal label: colored dot plus the name on a light chip
+.IdeaCard__LabelChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   max-width: 120px;
+  padding: 0.1rem 0.45rem;
+  border-radius: $idea-panel-radius;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--bs-body-color);
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.IdeaCard__LabelDot {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.IdeaCard--labeled {
+  // the card stays white until the hook sets the label colors
+  background: var(--idea-card-bg, var(--bs-card-bg));
+  // Sizes the gradient to the whole card, border included. Otherwise the gradient repeats
+  // under the transparent border and shows a thin strip of its opposite end at the edges.
+  background-origin: border-box;
+  border-color: transparent;
+
+  .card-body-mindwendel-idea {
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .IdeaCard__Panel {
+    display: flow-root;
+    padding: 0.4rem 0.6rem;
+    margin-bottom: 0.5rem;
+    border-radius: $idea-panel-radius;
+    background: $idea-panel-bg;
+    box-shadow: $idea-panel-shadow;
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .IdeaCard__Actions {
+    padding: 0.2rem 0.45rem;
+    margin-bottom: 0; // the header row sets the spacing
+  }
+
+  .card-img-top-mindwendel {
+    margin-bottom: 0.5rem;
+    border-bottom: 0;
+    border-radius: $idea-panel-radius;
+  }
+
+  // The footer has no panel. Each footer group is a chip on the colored background.
+  .card-footer-mindwendel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem 0;
+    border-top: 0;
+    background: transparent;
+
+    > * {
+      display: inline-block !important;
+      float: none !important;
+      margin: 0 !important;
+      padding: 0.15rem 0.55rem;
+      border-radius: $idea-panel-radius;
+      background: $idea-panel-bg;
+      box-shadow: $idea-panel-shadow;
+    }
+
+    // author line spans the full width
+    > :first-child {
+      flex: 1 0 100%;
+    }
+
+    // likes/comments pushed to the right
+    > :last-child {
+      margin-left: auto !important;
+    }
+  }
 }
 
 .IndexComponent__FilterButton {

@@ -89,7 +89,7 @@ defmodule MindwendelWeb.BrainstormingLiveTest do
         live(conn, ~p"/brainstormings/#{brainstorming.id}")
 
       assert show_live_view
-             |> has_element?(html_selector_idea_label_badge(selected_ideal_label))
+             |> has_element?(html_selector_idea_label_chip(selected_ideal_label))
 
       assert show_live_view
              |> has_element?(html_selector_idea_label_active(selected_ideal_label))
@@ -143,6 +143,72 @@ defmodule MindwendelWeb.BrainstormingLiveTest do
 
       updated_idea = Repo.reload(idea) |> Repo.preload([:idea_labels])
       assert updated_idea.idea_labels |> Enum.empty?()
+    end
+
+    test "colors idea cards with labels in the label colors ordered by label position", %{
+      conn: conn
+    } do
+      brainstorming = brainstorming_fixture()
+      [first_label, _, third_label | _] = Enum.sort_by(brainstorming.labels, & &1.position_order)
+      lane = Enum.at(brainstorming.lanes, 0)
+
+      idea =
+        Factory.insert!(:idea, %{
+          idea_labels: [third_label, first_label],
+          brainstorming: brainstorming,
+          lane: lane
+        })
+
+      {:ok, show_live_view, _html} =
+        live(conn, ~p"/brainstormings/#{brainstorming.id}")
+
+      assert show_live_view
+             |> has_element?(
+               "#{html_selector_idea_card(idea)}.IdeaCard--labeled" <>
+                 "[data-label-colors=\"#{first_label.color},#{third_label.color}\"]"
+             )
+    end
+
+    test "does not color idea cards without labels", %{conn: conn} do
+      brainstorming = brainstorming_fixture()
+      lane = Enum.at(brainstorming.lanes, 0)
+      idea = Factory.insert!(:idea, %{brainstorming: brainstorming, lane: lane})
+
+      {:ok, show_live_view, _html} =
+        live(conn, ~p"/brainstormings/#{brainstorming.id}")
+
+      assert show_live_view |> has_element?(html_selector_idea_card(idea))
+      refute show_live_view |> has_element?("#{html_selector_idea_card(idea)}.IdeaCard--labeled")
+
+      refute show_live_view
+             |> has_element?("#{html_selector_idea_card(idea)}[data-label-colors^=\"#\"]")
+    end
+
+    test "updates the idea card colors when a label is applied", %{conn: conn} do
+      brainstorming = brainstorming_fixture()
+      selected_ideal_label = Enum.at(brainstorming.labels, 0)
+      lane = Enum.at(brainstorming.lanes, 0)
+      idea = Factory.insert!(:idea, %{brainstorming: brainstorming, lane: lane})
+
+      {:ok, show_live_view, _html} =
+        live(conn, ~p"/brainstormings/#{brainstorming.id}")
+
+      show_live_view
+      |> element(
+        "#{html_selector_idea_card(idea)} #{html_selector_add_idea_label_to_idea_link(selected_ideal_label)}"
+      )
+      |> render_click()
+
+      assert show_live_view
+             |> has_element?(
+               "#{html_selector_idea_card(idea)}.IdeaCard--labeled" <>
+                 "[data-label-colors=\"#{selected_ideal_label.color}\"]"
+             )
+
+      assert show_live_view
+             |> has_element?(
+               "#{html_selector_idea_card(idea)} #{html_selector_idea_label_chip(selected_ideal_label)}"
+             )
     end
 
     test "updates last_accessed_at date", %{conn: conn, brainstorming: brainstorming} do
@@ -365,8 +431,8 @@ defmodule MindwendelWeb.BrainstormingLiveTest do
     ".IndexComponent__IdeaCard[data-testid=\"#{idea.id}\"]"
   end
 
-  defp html_selector_idea_label_badge(idea_label) do
-    ".IndexComponent__IdeaLabelBadge[data-testid=\"#{idea_label.id}\"]"
+  defp html_selector_idea_label_chip(idea_label) do
+    ".IdeaCard__LabelChip[data-testid=\"#{idea_label.id}\"]"
   end
 
   defp html_selector_add_idea_label_to_idea_link(idea_label) do
