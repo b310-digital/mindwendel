@@ -2,11 +2,12 @@
 
 // Idea cards colored by their labels:
 // The card background is the label color (one label) or a gradient across all label colors
-// (several labels), set as `--idea-card-bg` by the `IdeaCardLabelBackground` hook.
-// The content sits on separate light panels, so the text contrast does not depend on the label colors.
+// (several labels). The `IdeaCardLabelBackground` hook sets it as `--idea-card-bg`.
+// The content is shown on separate light panels, so the text contrast is independent of the label colors.
 $idea-panel-bg: rgba(255, 255, 255, 0.92);
 $idea-panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 $idea-panel-radius: 0.5rem;
+$idea-action-icon-size: 0.875rem;
 
 // header row: label chips on the left, action icons on the right
 .IdeaCard__Header {
@@ -16,13 +17,11 @@ $idea-panel-radius: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
-// cards without labels: only the actions, floated right like before, so the text flows next to them
+// A card without labels floats its actions right, as before, so the text wraps beside them.
 .IndexComponent__IdeaCard:not(.IdeaCard--labeled) .IdeaCard__Header {
   float: right;
   margin-left: 1rem;
 }
-
-$idea-action-icon-size: 0.875rem;
 
 .IdeaCard__Actions {
   display: flex;
@@ -31,28 +30,22 @@ $idea-action-icon-size: 0.875rem;
   gap: 1rem;
   margin-left: auto;
 
-  // every icon in a square box of the same size, centered, without inline line-height gaps
+  // Each icon gets a centered square box of the same size, which removes the inline line gap below it.
   a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: $idea-action-icon-size;
     height: $idea-action-icon-size;
-    line-height: 1;
-    // the whitespace around the icons would otherwise show up as underlined dashes
+    // the underline would show the whitespace around each icon as a dash
     text-decoration: none;
   }
 
-  .bi {
+  .bi,
+  .bi::before {
     display: block;
     font-size: $idea-action-icon-size;
     line-height: 1;
-    vertical-align: 0; // overrides the global `a .bi` offset
-  }
-
-  .bi::before {
-    display: block;
-    vertical-align: 0;
   }
 }
 
@@ -86,10 +79,10 @@ $idea-action-icon-size: 0.875rem;
 }
 
 .IdeaCard--labeled {
-  // fallback until the hook has set the label colors
+  // the card stays white until the hook sets the label colors
   background: var(--idea-card-bg, var(--bs-card-bg));
-  // size the gradient to the whole card including its (transparent) border; otherwise the
-  // gradient repeats under the border and shows a thin strip of the opposite color at the edges
+  // Sizes the gradient to the whole card, border included. Otherwise the gradient repeats
+  // under the transparent border and shows a thin strip of its opposite end at the edges.
   background-origin: border-box;
   border-color: transparent;
 
@@ -114,7 +107,7 @@ $idea-action-icon-size: 0.875rem;
 
   .IdeaCard__Actions {
     padding: 0.2rem 0.45rem;
-    margin-bottom: 0; // spacing comes from the header row
+    margin-bottom: 0; // the header row sets the spacing
   }
 
   .card-img-top-mindwendel {
@@ -123,7 +116,7 @@ $idea-action-icon-size: 0.875rem;
     border-radius: $idea-panel-radius;
   }
 
-  // footer: no panel of its own, each group becomes a chip on the colored background
+  // The footer has no panel. Each footer group is a chip on the colored background.
   .card-footer-mindwendel {
     display: flex;
     flex-wrap: wrap;
