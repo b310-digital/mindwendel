@@ -103,9 +103,13 @@ RUN npm install --prefix assets --omit=dev
 RUN mix assets.deploy
 
 # The SBOM scanner reads packages from manifests, and a bundle holds none. The
-# image therefore carries the package.json of each installed package.
+# image therefore carries the package.json of each installed package. The
+# pattern matches a package directly in node_modules, or in the node_modules of
+# another installed package, and nothing below that, such as test fixtures.
+# -L follows the links to the Phoenix packages in deps.
 RUN mkdir -p /sbom-manifests/frontend-manifests \
-  && find -L assets/node_modules -regex '.*/node_modules/\(@[^/]+/\)?[^/]+/package\.json' \
+  && find -L assets/node_modules \
+    -regex 'assets\(/node_modules/\(@[^/]+/\)?[^/.@][^/]*\)+/package\.json' \
     -exec cp --parents -t /sbom-manifests/frontend-manifests {} +
 
 # Compile the release

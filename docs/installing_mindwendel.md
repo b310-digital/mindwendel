@@ -260,6 +260,12 @@ Every release attaches a signed CycloneDX SBOM per platform image, such as
 `.github/sbom.json`. A fork gets no SBOM until it sets `images[].image` and
 `supplier` there to its own values.
 
+List the platform image digests of a release:
+
+```bash
+docker buildx imagetools inspect ghcr.io/b310-digital/mindwendel:<version>
+```
+
 Verify the attestation of one platform image:
 
 ```bash
