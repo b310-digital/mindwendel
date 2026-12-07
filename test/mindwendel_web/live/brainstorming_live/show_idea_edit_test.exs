@@ -168,6 +168,6 @@ defmodule MindwendelWeb.BrainstormingLive.ShowIdeaEditTest do
   end
 
   defp html_selector_button_idea_edit_link do
-    ".card-body-mindwendel-idea > a:nth-child(2)"
+    ".card-body-mindwendel-idea .IdeaCard__Actions a[title=\"Edit idea\"]"
   end
 end

@@ -37,7 +37,7 @@ msgid "%{name} - New Idea"
 msgstr ""
 
 #: lib/mindwendel_web/live/comment_live/show_component.html.heex:22
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:25
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to delete this idea?"
 msgstr ""
@@ -191,7 +191,7 @@ msgstr ""
 
 #: lib/mindwendel_web/controllers/admin/brainstorming_html/export.html.heex:10
 #: lib/mindwendel_web/live/comment_live/show_component.html.heex:40
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:98
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:112
 #, elixir-autogen, elixir-format
 msgid "By"
 msgstr ""
@@ -447,13 +447,13 @@ msgstr ""
 msgid "No lanes available"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:32
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:36
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Edit idea"
 msgstr ""
 
 #: lib/mindwendel_web/live/comment_live/show_component.html.heex:30
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:24
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:43
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Delete idea"
 msgstr ""
@@ -468,7 +468,7 @@ msgstr ""
 msgid "Additional Attachment"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:88
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:101
 #: lib/mindwendel_web/live/idea_live/form_component.html.heex:52
 #: lib/mindwendel_web/live/idea_live/show_component.html.heex:50
 #, elixir-autogen, elixir-format
@@ -526,8 +526,8 @@ msgstr ""
 msgid "No comments available"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:40
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:149
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:29
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:163
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Show idea"
 msgstr ""
@@ -651,7 +651,7 @@ msgstr ""
 msgid "Nothing to cluster right now"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/card_component.html.heex:13
+#: lib/mindwendel_web/live/idea_live/card_component.html.heex:20
 #: lib/mindwendel_web/live/idea_live/show_component.html.heex:6
 #, elixir-autogen, elixir-format
 msgid "Attached image"
