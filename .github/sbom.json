@@ -1,0 +1,11 @@
+{
+  "supplier": { "name": "b310 digital", "url": "https://b310.de" },
+  "license": "AGPL-3.0-only",
+  "images": [
+    {
+      "name": "mindwendel",
+      "image": "ghcr.io/b310-digital/mindwendel",
+      "requiredPackages": ["ecto_sql", "bootstrap"]
+    }
+  ]
+}
