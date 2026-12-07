@@ -255,68 +255,12 @@ Note: Because of the releases.exs, Gigalixir automatically deploys the app as an
 
 ## Verifying the image SBOM
 
-Every release attaches a CycloneDX JSON SBOM per platform image, such as
-`mindwendel-linux-amd64.cdx.json`, and signs it as an attestation on that
-platform image's digest. The attestation is signed by
-`.github/workflows/sbom.yml` from the release tag.
+Every release attaches a signed CycloneDX SBOM per platform image, such as
+`mindwendel-linux-amd64.cdx.json`. The SBOM is configured in
+`.github/sbom.json`. A fork gets no SBOM until it sets `images[].image` and
+`supplier` there to its own values.
 
-mindwendel runs as an Elixir release and the frontend as a bundle, so neither
-leaves a package manifest in the image. The image therefore carries two sets of
-manifests in `/usr/share/mindwendel`, and the SBOM lists the packages from
-there:
-
-- `backend-manifests/mix.lock` holds the `mix.lock` entries of the Hex packages
-  in the release.
-- `frontend-manifests` holds the `package.json` of each runtime dependency of
-  the frontend.
-
-The SBOM contains the packages of the runtime image, the Hex packages of the
-release and the bundled frontend packages. It leaves out build, development and
-test dependencies.
-It lists packages only, without the files of the image, and names
-`post-build` as its lifecycle phase.
-
-Its root component is the application mindwendel, with the release tag as
-version, the license `AGPL-3.0-only` and the package URL
-`pkg:github/b310-digital/mindwendel@v<version>`. b310 digital is named as
-supplier and as author of the SBOM. The platform image and its digest follow
-as the first entry of the component list.
-
-The release run fails before signing when an SBOM is not CycloneDX JSON or
-lacks one of the `requiredPackages` in `.github/sbom.json`, which names the Hex
-package `ecto_sql` and the frontend package `bootstrap`. After the upload, the
-run fails when the release lacks the SBOM of a built platform.
-
-### SBOM configuration
-
-`.github/workflows/sbom.yml` and `.github/actions/sbom-attest/action.yml` are
-shared with other b310 and kitsteam repositories. The workflow differs from
-theirs only in the scan of the Hex packages. `.github/sbom.json` holds the
-values of this repository:
-
-- `supplier`: name and URL of the supplier, who is also named as author of the
-  SBOM.
-- `license`: SPDX identifier of the application's license.
-- `images[].name`: name of the application and prefix of the SBOM file names.
-- `images[].image`: the image the release builds, without tag or digest.
-- `images[].requiredPackages`: packages every SBOM must list.
-
-Only the release workflow signs SBOMs.
-
-A release on a fork publishes the image without an SBOM and shows a warning,
-because the fork's `.github/sbom.json` still names the image and supplier of
-this repository. To turn the SBOM on, set `images[].image` to the fork's image
-and `supplier` to the fork's supplier. In any other repository, the release
-run fails when `.github/sbom.json` does not list the repository's image.
-
-List the platform image digests of a release:
-
-```bash
-docker buildx imagetools inspect ghcr.io/b310-digital/mindwendel:<version>
-```
-
-Verify the attestation of one platform image. `--source-ref` rejects an
-attestation signed from any other ref, such as a branch:
+Verify the attestation of one platform image:
 
 ```bash
 gh attestation verify oci://ghcr.io/b310-digital/mindwendel@sha256:<platform digest> \
@@ -326,12 +270,8 @@ gh attestation verify oci://ghcr.io/b310-digital/mindwendel@sha256:<platform dig
   --source-ref refs/tags/v<version>
 ```
 
-Download the SBOMs of a release and scan one with Grype:
+Download the SBOMs of a release:
 
 ```bash
 gh release download v<version> --repo b310-digital/mindwendel --pattern '*.cdx.json'
-```
-
-```bash
-grype sbom:mindwendel-linux-amd64.cdx.json
 ```
