@@ -273,6 +273,8 @@ there:
 The SBOM contains the packages of the runtime image, the Hex packages of the
 release and the bundled frontend packages. It leaves out build, development and
 test dependencies.
+It lists packages only, without the files of the image, and names
+`post-build` as its lifecycle phase.
 
 Its root component is the application mindwendel, with the release tag as
 version, the license `AGPL-3.0-only` and the package URL
@@ -281,8 +283,31 @@ supplier and as author of the SBOM. The platform image and its digest follow
 as the first entry of the component list.
 
 The release run fails before signing when an SBOM is not CycloneDX JSON or
-lacks Hex packages or npm packages. After the upload, the run fails when the
-release lacks the SBOM of a built platform.
+lacks one of the `requiredPackages` in `.github/sbom.json`, which names the Hex
+package `ecto_sql` and the frontend package `bootstrap`. After the upload, the
+run fails when the release lacks the SBOM of a built platform.
+
+### SBOM configuration
+
+`.github/workflows/sbom.yml` and `.github/actions/sbom-attest/action.yml` are
+shared with other b310 and kitsteam repositories. The workflow differs from
+theirs only in the scan of the Hex packages. `.github/sbom.json` holds the
+values of this repository:
+
+- `supplier`: name and URL of the supplier, who is also named as author of the
+  SBOM.
+- `license`: SPDX identifier of the application's license.
+- `images[].name`: name of the application and prefix of the SBOM file names.
+- `images[].image`: the image the release builds, without tag or digest.
+- `images[].requiredPackages`: packages every SBOM must list.
+
+Only the release workflow signs SBOMs.
+
+A release on a fork publishes the image without an SBOM and shows a warning,
+because the fork's `.github/sbom.json` still names the image and supplier of
+this repository. To turn the SBOM on, set `images[].image` to the fork's image
+and `supplier` to the fork's supplier. In any other repository, the release
+run fails when `.github/sbom.json` does not list the repository's image.
 
 List the platform image digests of a release:
 
@@ -300,9 +325,6 @@ gh attestation verify oci://ghcr.io/b310-digital/mindwendel@sha256:<platform dig
   --signer-workflow b310-digital/mindwendel/.github/workflows/sbom.yml \
   --source-ref refs/tags/v<version>
 ```
-
-An SBOM signed by a manual run carries `refs/heads/master` or a `v*` tag as its
-source ref instead. Pass that ref to `--source-ref`.
 
 Download the SBOMs of a release and scan one with Grype:
 
