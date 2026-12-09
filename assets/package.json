@@ -14,5 +14,6 @@
     "qr-code-styling": "^1.9.2",
     "sortablejs": "1.15.6"
   },
-  "name": "assets"
+  "name": "assets",
+  "packageManager": "pnpm@12.25.1"
 }

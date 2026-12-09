@@ -19,15 +19,14 @@ updates:
           - "ecto"
     cooldown:
       default-days: 7
-  - package-ecosystem: "npm" # See documentation for possible values
+  # Frontend packages (pnpm). Version-update PRs are off: updates are made by
+  # hand, under the 7-day wait in assets/pnpm-workspace.yaml. Alerts and
+  # security-update PRs stay on. See docs/pnpm-security.md.
+  - package-ecosystem: "npm" # Dependabot uses "npm" for pnpm too
     directory: "/assets" # Location of package manifests
     schedule:
       interval: "weekly"
-    groups:
-      production-dependencies:
-        dependency-type: "production"
-      development-dependencies:
-        dependency-type: "development"
+    open-pull-requests-limit: 0
     cooldown:
       default-days: 7
   - package-ecosystem: "docker" # See documentation for possible values

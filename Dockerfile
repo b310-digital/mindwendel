@@ -34,6 +34,14 @@ RUN apk add --no-cache \
   cmake \
   bash
 
+# Corepack runs the pnpm release that assets/package.json pins in
+# "packageManager", when pnpm runs inside assets/. The Node.js of Alpine comes
+# without corepack, so npm installs it. 0.36.0 is the release that the official
+# node:24 image ships.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN npm install -g corepack@0.36.0 \
+  && corepack enable
+
 # install hex + rebar
 RUN mix local.hex --force && \
   mix local.rebar --force
@@ -84,24 +92,31 @@ COPY lib lib
 
 COPY assets assets
 
-# Install npm packages. Without the development dependencies, node_modules holds
-# exactly the packages of the bundle, which the SBOM step below relies on.
-COPY assets/package.json assets/package-lock.json ./assets/
-RUN npm install --prefix assets --omit=dev
+# Install the frontend packages. --frozen-lockfile fails the build when
+# package.json and pnpm-lock.yaml differ. --prod leaves out the development
+# dependencies, so node_modules holds exactly the packages of the bundle. pnpm
+# runs inside assets/, so that corepack uses the pnpm release that
+# assets/package.json pins.
+RUN cd assets && pnpm install --frozen-lockfile --prod
 
 # compile assets
 RUN mix assets.deploy
 
 # The SBOM scanner reads packages from manifests, and a bundle holds none. The
-# image therefore carries the package.json of each installed package. The
-# pattern matches a package directly in node_modules, or in the node_modules of
-# another installed package, and nothing below that, such as test fixtures.
-# -L follows the links to the Phoenix packages in deps. BusyBox find reads the
-# pattern as a POSIX basic regular expression, so +, ? and the groups are escaped.
+# image therefore carries the package.json of each production package. pnpm
+# keeps the packages in node_modules/.pnpm, so a search of node_modules would
+# miss the transitive ones. pnpm lists the directory of every production
+# package instead, transitive ones included, as an absolute path. The first
+# line is assets/ itself and is dropped. The copies keep their path relative to
+# /app. Only the package.json at the root of each package is copied, nothing
+# below it, such as test fixtures.
 RUN mkdir -p /sbom-manifests/frontend-manifests \
-  && find -L assets/node_modules \
-    -regex 'assets\(/node_modules/\(@[^/]\+/\)\?[^/.@][^/]*\)\+/package\.json' \
-    -exec cp --parents -t /sbom-manifests/frontend-manifests {} +
+  && cd assets \
+  && pnpm list --prod --depth Infinity --parseable \
+    | grep -vx "$PWD" \
+    | sed -e 's|^/app/||' -e 's|$|/package.json|' > /tmp/frontend-manifests \
+  && cd /app \
+  && xargs -a /tmp/frontend-manifests cp --parents -t /sbom-manifests/frontend-manifests
 
 # Compile the release
 RUN mix compile
