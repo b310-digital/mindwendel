@@ -135,7 +135,11 @@ RUN mkdir -p /sbom-manifests/backend-manifests \
 # the compiled release and other runtime necessities
 FROM ${RUNNER_IMAGE} AS production
 
-RUN apt-get update -y && apt-get install -y ca-certificates libstdc++6 postgresql-client openssl libncurses6 locales \
+# The Debian snapshot of the base image is older than the security updates of
+# zlib, zstd and PAM, so the image upgrades these packages at build time.
+RUN apt-get update -y \
+  && apt-get install -y --only-upgrade zlib1g libzstd1 libpam0g libpam-modules libpam-modules-bin libpam-runtime \
+  && apt-get install -y ca-certificates libstdc++6 postgresql-client openssl libncurses6 locales \
   && apt-get clean && rm -f /var/lib/apt/lists/*_*
 
 # Set the locale
