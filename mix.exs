@@ -58,7 +58,7 @@ defmodule Mindwendel.MixProject do
       {:phoenix_live_reload, "1.6.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.12"},
       {:esbuild, "0.10.0", runtime: Mix.env() == :dev},
-      {:dart_sass, "0.7.0", runtime: Mix.env() == :dev},
+      {:dart_sass, "0.8.0", runtime: Mix.env() == :dev},
       {:bypass, "2.1.0", only: :test},
       {:csv, "3.2.2"},
       {:ecto_sql, "3.14.0"},
