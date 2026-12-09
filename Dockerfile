@@ -1,56 +1,46 @@
-# Find eligible builder and runner images on Docker Hub. We use Ubuntu/Debian instead of
-# Alpine to avoid DNS resolution issues in production.
-#
-# https://hub.docker.com/r/hexpm/elixir/tags?page=1&name=ubuntu
-# https://hub.docker.com/_/ubuntu?tab=tags
-#
+# The images are based on Alpine Linux, which uses musl as its C library.
+# DNS lookups were a known problem of Alpine images: the resolver of musl did
+# not repeat a query over TCP when the answer did not fit into a UDP packet.
+# musl 1.2.4 (Alpine 3.18) added that, so use Alpine 3.18 or later.
 #
 # This file is based on these images:
 #
-#   - https://hub.docker.com/r/hexpm/elixir/tags - for the build image
-#   - https://hub.docker.com/_/debian?tab=tags&page=1&name=bullseye-20210902-slim - for the release image
-#   - https://pkgs.org/ - resource for finding needed packages
-#   - Ex: hexpm/elixir:1.13.1-erlang-24.2-debian-bullseye-20210902-slim
+#   - https://hub.docker.com/r/hexpm/elixir/tags?name=alpine - for the build image
+#   - https://hub.docker.com/_/alpine/tags - for the release image
+#   - https://pkgs.alpinelinux.org/packages - resource for finding needed packages
+#   - Ex: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
 #
 ARG ELIXIR_VERSION=1.18.6
 ARG OTP_VERSION=27.3.4.20
-ARG DEBIAN_VERSION=bookworm-20261123-slim
+ARG ALPINE_VERSION=3.24.4
 
-ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
-ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
+ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-alpine-${ALPINE_VERSION}"
+ARG RUNNER_IMAGE="alpine:${ALPINE_VERSION}"
 
 # This is our base image for development as well as building the production image:
 FROM ${BUILDER_IMAGE} AS base
 
-# Install node
-ENV NODE_MAJOR=22
-
-RUN apt-get -y update
-
-RUN apt-get install -y ca-certificates curl gnupg
-RUN mkdir -p /etc/apt/keyrings  
-RUN curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-
-RUN echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_$NODE_MAJOR.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list
-
 # install build dependencies
-RUN apt-get update && apt-get install -y nodejs \
-  build-essential \
-  inotify-tools \ 
+# Node.js and npm come from the Alpine repository, which ships the current LTS
+# release of Node.js. bash is the shell of the development container.
+RUN apk add --no-cache \
+  nodejs \
+  npm \
+  build-base \
+  inotify-tools \
   postgresql-client \
   ca-certificates \
   git \
-  cmake && \
-  apt-get clean && \ 
-  rm -f /var/lib/apt/lists/*_*
+  cmake \
+  bash
 
 # install hex + rebar
 RUN mix local.hex --force && \
   mix local.rebar --force
 
 FROM base AS development
-RUN groupadd --gid 1000 elixir \
-  && useradd --uid 1000 --gid elixir --shell /bin/bash --create-home elixir
+RUN addgroup -g 1000 elixir \
+  && adduser -u 1000 -G elixir -s /bin/bash -D elixir
 
 RUN mkdir -p /usr/local/share/npm-global && \
   chown -R elixir:elixir /usr/local/share
@@ -106,10 +96,11 @@ RUN mix assets.deploy
 # image therefore carries the package.json of each installed package. The
 # pattern matches a package directly in node_modules, or in the node_modules of
 # another installed package, and nothing below that, such as test fixtures.
-# -L follows the links to the Phoenix packages in deps.
+# -L follows the links to the Phoenix packages in deps. BusyBox find reads the
+# pattern as a POSIX basic regular expression, so +, ? and the groups are escaped.
 RUN mkdir -p /sbom-manifests/frontend-manifests \
   && find -L assets/node_modules \
-    -regex 'assets\(/node_modules/\(@[^/]+/\)?[^/.@][^/]*\)+/package\.json' \
+    -regex 'assets\(/node_modules/\(@[^/]\+/\)\?[^/.@][^/]*\)\+/package\.json' \
     -exec cp --parents -t /sbom-manifests/frontend-manifests {} +
 
 # Compile the release
@@ -135,19 +126,18 @@ RUN mkdir -p /sbom-manifests/backend-manifests \
 # the compiled release and other runtime necessities
 FROM ${RUNNER_IMAGE} AS production
 
-# The Debian snapshot of the base image is older than the security updates of
-# zlib, zstd and PAM, so the image upgrades these packages at build time.
-RUN apt-get update -y \
-  && apt-get install -y --only-upgrade zlib1g libzstd1 libpam0g libpam-modules libpam-modules-bin libpam-runtime \
-  && apt-get install -y ca-certificates libstdc++6 postgresql-client openssl libncurses6 locales \
-  && apt-get clean && rm -f /var/lib/apt/lists/*_*
+# The upgrade installs the patched zlib, OpenSSL and BusyBox packages, because
+# the base image still contains the releases before the security fixes.
+# libstdc++ and libncursesw are the libraries the Erlang VM links against,
+# and the server script waits for the database with pg_isready.
+RUN apk upgrade --no-cache zlib libssl3 libcrypto3 busybox busybox-binsh ssl_client \
+  && apk add --no-cache ca-certificates libstdc++ libncursesw postgresql-client
 
-# Set the locale
-RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
-
-ENV LANG en_US.UTF-8
-ENV LANGUAGE en_US:en
-ENV LC_ALL en_US.UTF-8
+# musl handles every locale as UTF-8, so no locale has to be generated. The
+# variables tell the Erlang VM to use UTF-8 for file names and the console.
+ENV LANG=en_US.UTF-8
+ENV LANGUAGE=en_US:en
+ENV LC_ALL=en_US.UTF-8
 
 WORKDIR "/app"
 RUN chown nobody /app
