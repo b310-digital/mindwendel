@@ -210,7 +210,7 @@ jobs:
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           # Same Node major as the Dockerfile.
-          node-version: "22"
+          node-version: "24"
 
       # Corepack runs the pnpm release that assets/package.json pins, when pnpm
       # runs inside assets/.

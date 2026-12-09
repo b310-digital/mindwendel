@@ -37,7 +37,7 @@ RUN apk add --no-cache \
 # Corepack runs the pnpm release that assets/package.json pins in
 # "packageManager", when pnpm runs inside assets/. The Node.js of Alpine comes
 # without corepack, so npm installs it. 0.36.0 is the release that the official
-# node:24 image ships.
+# node:24 image includes.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN npm install -g corepack@0.36.0 \
   && corepack enable
@@ -94,7 +94,7 @@ COPY assets assets
 
 # Install the frontend packages. --frozen-lockfile fails the build when
 # package.json and pnpm-lock.yaml differ. --prod leaves out the development
-# dependencies, so node_modules holds exactly the packages of the bundle. pnpm
+# dependencies, so node_modules contains only the packages of the bundle. pnpm
 # runs inside assets/, so that corepack uses the pnpm release that
 # assets/package.json pins.
 RUN cd assets && pnpm install --frozen-lockfile --prod
@@ -102,9 +102,9 @@ RUN cd assets && pnpm install --frozen-lockfile --prod
 # compile assets
 RUN mix assets.deploy
 
-# The SBOM scanner reads packages from manifests, and a bundle holds none. The
+# The SBOM scanner reads packages from manifests, and a bundle contains none. The
 # image therefore carries the package.json of each production package. pnpm
-# keeps the packages in node_modules/.pnpm, so a search of node_modules would
+# stores the packages in node_modules/.pnpm, so a search of node_modules would
 # miss the transitive ones. pnpm lists the directory of every production
 # package instead, transitive ones included, as an absolute path. The first
 # line is assets/ itself and is dropped. The copies keep their path relative to

@@ -28,7 +28,7 @@ npm-debug.log
 # The directory pnpm installs the frontend packages to.
 /assets/node_modules/
 
-# pnpm's package store. In the development container it lands in the project folder.
+# pnpm's package store. pnpm creates it in the project folder when it runs in the development container.
 /.pnpm-store/
 
 # Since we are building assets from assets/,

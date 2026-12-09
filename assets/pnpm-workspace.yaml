@@ -5,9 +5,9 @@
 minimumReleaseAge: 10080
 # New `pnpm add` calls write exact versions.
 saveExact: true
-# An install script of a package that is not listed in allowBuilds fails the install.
+# When a package with an install script is missing from allowBuilds, the install fails.
 strictDepBuilds: true
-# Packages whose install scripts may run. No current package has one.
+# Packages whose install scripts may run. No current package has an install script.
 allowBuilds: {}
 # Forced versions for vulnerable transitive packages.
 overrides: {}

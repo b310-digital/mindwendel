@@ -1,6 +1,6 @@
 # pnpm Security Policy
 
-mindwendel installs its frontend packages (Bootstrap, sortablejs, qr-code-styling and others) with [pnpm](https://pnpm.io). The frontend lives in `assets/`, so every pnpm command runs inside `assets/`.
+mindwendel installs its frontend packages (Bootstrap, sortablejs, qr-code-styling and others) with [pnpm](https://pnpm.io). The frontend code is in `assets/`, so every pnpm command runs inside `assets/`.
 
 The settings below make it harder for a malicious or vulnerable package to get into mindwendel. They follow the policy of [teammapper](https://github.com/b310-digital/teammapper/blob/main/docs/pnpm-security.md).
 
@@ -8,10 +8,10 @@ The settings below make it harder for a malicious or vulnerable package to get i
 
 | Safeguard | Where | Why |
 |-----------|-------|-----|
-| One pinned pnpm release | `"packageManager"` in `assets/package.json` | Corepack, which comes with Node, runs exactly this pnpm release in local setup, the Docker build and CI. Corepack only reads the field when pnpm runs inside `assets/`. |
+| One pinned pnpm release | `"packageManager"` in `assets/package.json` | Corepack runs exactly this pnpm release in local setup, the Docker build and CI. Corepack only reads the field when pnpm runs inside `assets/`. The Node.js of Alpine comes without corepack, so the `Dockerfile` installs corepack 0.36.0 with npm. |
 | Installs only from the lockfile | `pnpm install --frozen-lockfile` in `mix setup` and the `Dockerfile` | The install fails when `package.json` and `pnpm-lock.yaml` differ, so no unreviewed version gets in. |
-| 7-day wait for new versions | `minimumReleaseAge: 10080` in `assets/pnpm-workspace.yaml` | pnpm refuses a version published less than 7 days ago. Most malicious releases are found and removed within that time. To exempt one version, add it to `minimumReleaseAgeExclude:`. |
-| Install scripts only from an allowlist | `allowBuilds:` and `strictDepBuilds: true` in `assets/pnpm-workspace.yaml` | An install script can run any code on the machine that installs the package. A package whose install script is not on the allowlist fails the install. No current package has one, so the list is empty. |
+| 7-day wait for new versions | `minimumReleaseAge: 10080` in `assets/pnpm-workspace.yaml` | pnpm refuses a version published less than 7 days ago. The wait gives the registry time to remove a malicious release before mindwendel installs it. To exempt one version, add it to `minimumReleaseAgeExclude:`. |
+| Install scripts only from an allowlist | `allowBuilds:` and `strictDepBuilds: true` in `assets/pnpm-workspace.yaml` | An install script can run any code on the machine that installs the package. When a package with an install script is missing from the allowlist, the install fails. No current package has an install script, so the list is empty. |
 | Exact versions | `saveExact: true` in `assets/pnpm-workspace.yaml` | `pnpm add` writes `1.2.3`, not `^1.2.3`, so an update only happens when someone chooses it. |
 | Forced versions for vulnerable transitive packages | `overrides:` in `assets/pnpm-workspace.yaml` | Fixes a vulnerable package that we don't install directly. See [Adding an override](#adding-an-override). |
 | Audit in CI | `check_pnpm_audit` job in `.github/workflows/on_push_branch__execute_ci_cd.yml` | CI fails on a high or critical advisory in the frontend production packages. |
