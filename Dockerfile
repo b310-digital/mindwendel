@@ -8,10 +8,10 @@
 #   - https://hub.docker.com/r/hexpm/elixir/tags?name=alpine - for the build image
 #   - https://hub.docker.com/_/alpine/tags - for the release image
 #   - https://pkgs.alpinelinux.org/packages - resource for finding needed packages
-#   - Ex: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+#   - Ex: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 #
 ARG ELIXIR_VERSION=1.18.6
-ARG OTP_VERSION=27.3.4.20
+ARG OTP_VERSION=27.3.4.21
 ARG ALPINE_VERSION=3.24.4
 
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-alpine-${ALPINE_VERSION}"

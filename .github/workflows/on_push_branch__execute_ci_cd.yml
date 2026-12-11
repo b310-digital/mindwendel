@@ -17,7 +17,7 @@ jobs:
     # Currently, this need to be synced manually with the Dockerfile. In the future, the workflow should be changed,
     # so that a development container is built from the Dockerfile, pushed, and then re-used in the following steps.
     # This would also remove the need to install tar manually in each job:
-    container: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+    container: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 
     steps:
       # actions/cache calls tar with options that the BusyBox tar of Alpine lacks.
@@ -44,7 +44,7 @@ jobs:
     # Containers must run in Linux based operating systems
     runs-on: ubuntu-latest
     # Docker Hub image that `container-job` executes in
-    container: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+    container: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 
     needs: build_deps
 
@@ -103,7 +103,7 @@ jobs:
 
   check_mix_format:
     runs-on: ubuntu-latest
-    container: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+    container: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 
     needs: build_deps
 
@@ -127,7 +127,7 @@ jobs:
 
   check_mix_gettext_extract_up_to_date:
     runs-on: ubuntu-latest
-    container: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+    container: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 
     needs: build_deps
 
@@ -151,7 +151,7 @@ jobs:
 
   check_mix_sobelow:
     runs-on: ubuntu-latest
-    container: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+    container: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 
     needs: build_deps
 
@@ -176,7 +176,7 @@ jobs:
 
   check_mix_credo:
     runs-on: ubuntu-latest
-    container: hexpm/elixir:1.18.6-erlang-27.3.4.20-alpine-3.24.4
+    container: hexpm/elixir:1.18.6-erlang-27.3.4.21-alpine-3.24.4
 
     needs: build_deps
 
