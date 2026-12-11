@@ -273,17 +273,23 @@ build. The `jq` package exists in the build stage only, not in the production
 image.
 
 A release holds no manifest of its Hex packages either, so the image build
-writes the `mix.lock` entries of the applications in the release to
-`/usr/share/mindwendel/backend-manifests/mix.lock`. The SBOM lists the Hex
-packages from there.
+writes them to the CycloneDX file
+`/usr/share/mindwendel/mindwendel-backend.cdx.json` with the
+[`sbom`](https://hex.pm/packages/sbom) package (`mix sbom.cyclonedx`). The
+file lists the production dependencies of `mix.lock`, Erlang/OTP and Elixir.
+`sbom` is a development dependency, so the build stage runs the task with
+`MIX_ENV=dev`, and the release does not contain it. The task runs without
+calls to hex.pm and osv.dev, so the file depends on `mix.lock` only. The same
+jq filter strips the email addresses.
 
-The SBOM contains the packages of the runtime image, the Hex packages of the
-release and the bundled frontend packages. It leaves out build and development
-dependencies. It lists packages only, without the files of the image, and names
-`post-build` as its lifecycle phase. `phoenix`, `phoenix_html` and
-`phoenix_live_view` appear twice: as Hex packages with their version, and as
-npm packages with the version `file:../deps/<name>`, because the frontend
-takes them from the Hex packages.
+The SBOM contains the packages of the runtime image, the Hex packages and the
+bundled frontend packages. It leaves out development and test dependencies.
+The Hex packages include production dependencies that only the build uses,
+such as `esbuild` and `dart_sass`. It lists packages only, without the files
+of the image, and names `post-build` as its lifecycle phase. A package without
+a version keeps the version `UNKNOWN`. The frontend takes `phoenix`,
+`phoenix_html` and `phoenix_live_view` from the Hex packages, so the SBOM
+lists them as Hex packages only.
 
 Its root component is the application mindwendel, with the release tag as
 version, the license `AGPL-3.0-only` and the package URL
@@ -298,9 +304,8 @@ lacks the SBOM of a built platform.
 
 `.github/workflows/sbom.yml`, `.github/actions/sbom-attest/action.yml` and the
 jq filters in `.github/scripts/sbom/` (`set-root-component.jq`,
-`strip-emails.jq`) are shared with other b310 and kitsteam repositories. The
-action and the filters stay identical across them. The workflow differs in one
-place: its scan also reads the Hex packages from `mix.lock`. The workflow
+`strip-emails.jq`) are shared with other b310 and kitsteam repositories and
+stay identical across them. The workflow
 strips the email addresses a second time with `strip-emails.jq`, and fails
 when one remains. `.github/sbom.json` holds the values of this repository:
 supplier, license, image and required packages. Only the release workflow

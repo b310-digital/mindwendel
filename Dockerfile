@@ -106,6 +106,10 @@ RUN mix assets.deploy
 # of its packages and the SBOM scanner misses them. pnpm writes the frontend
 # and its runtime dependencies to a CycloneDX file, which the scanner reads
 # from the image.
+# phoenix, phoenix_html and phoenix_live_view come from the Hex packages in
+# deps/, so pnpm writes "file:../deps/<name>" as their version. The first jq
+# call drops these entries, because the backend SBOM lists the same packages
+# with their Hex version.
 # pnpm 12 writes each author with the email address, such as
 # "Jane Doe <jane@example.com>". The jq filter removes the addresses from every
 # string except links and package IDs, and exits with an error when one
@@ -117,8 +121,9 @@ RUN mkdir -p /sbom-manifests \
   && cd assets \
   && pnpm sbom --prod --sbom-format cyclonedx --sbom-type application \
     --out /tmp/mindwendel-frontend.raw.cdx.json \
-  && jq -f /tmp/strip-emails.jq /tmp/mindwendel-frontend.raw.cdx.json \
-    > /sbom-manifests/mindwendel-frontend.cdx.json \
+  && jq 'del(.components[] | select(.version | startswith("file:")))' \
+    /tmp/mindwendel-frontend.raw.cdx.json \
+    | jq -f /tmp/strip-emails.jq > /sbom-manifests/mindwendel-frontend.cdx.json \
   && rm /tmp/mindwendel-frontend.raw.cdx.json
 
 # Compile the release
@@ -130,15 +135,26 @@ COPY config/runtime.exs config/
 COPY rel rel
 RUN mix release
 
-# A release holds no manifest of its Hex packages either, so the image carries
-# the mix.lock entries of the applications in the release. Each directory name
-# in the release, such as phoenix-1.8.17, is turned into its mix.lock key. This
-# drops build, development and test dependencies.
-RUN mkdir -p /sbom-manifests/backend-manifests \
-  && ls _build/${MIX_ENV}/rel/mindwendel/lib \
-    | sed -e 's/-[0-9].*$//' -e 's/.*/  "&": /' > /tmp/release-applications \
-  && { echo '%{'; grep -F -f /tmp/release-applications mix.lock; echo '}'; } \
-    > /sbom-manifests/backend-manifests/mix.lock
+# A release holds no manifest of its Hex packages either. The sbom package
+# writes the production dependencies from mix.lock to a CycloneDX file, with
+# Erlang/OTP and Elixir, and the scanner reads it from the image.
+# sbom is a development dependency, so the task runs with MIX_ENV=dev. That
+# needs the development dependencies and a compiled project. The compile runs
+# as its own command: the task fails to start when Mix compiles in the same
+# call. This step runs after the release, so it changes nothing in it.
+# --no-enhance-metadata and --no-vulnerabilities keep the task from calling
+# hex.pm and osv.dev, so the file depends on mix.lock only.
+# The scanner prefixes each package name with the group of the entry, such as
+# hexpm/phoenix, so the first jq call drops the groups.
+COPY config/dev.exs config/
+RUN MIX_ENV=dev mix deps.get --only dev \
+  && MIX_ENV=dev mix compile \
+  && MIX_ENV=dev mix sbom.cyclonedx --only prod --no-enhance-metadata \
+    --no-vulnerabilities --output /tmp/mindwendel-backend.raw.cdx.json \
+  && jq 'del(.metadata.component.group, .components[].group)' \
+    /tmp/mindwendel-backend.raw.cdx.json \
+    | jq -f /tmp/strip-emails.jq > /sbom-manifests/mindwendel-backend.cdx.json \
+  && rm /tmp/mindwendel-backend.raw.cdx.json
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
