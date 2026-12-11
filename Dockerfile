@@ -102,21 +102,24 @@ RUN cd assets && pnpm install --frozen-lockfile --prod
 # compile assets
 RUN mix assets.deploy
 
-# The SBOM scanner reads packages from manifests, and a bundle contains none. The
-# image therefore carries the package.json of each production package. pnpm
-# stores the packages in node_modules/.pnpm, so a search of node_modules would
-# miss the transitive ones. pnpm lists the directory of every production
-# package instead, transitive ones included, as an absolute path. The first
-# line is assets/ itself and is dropped. The copies keep their path relative to
-# /app. Only the package.json at the root of each package is copied, nothing
-# below it, such as test fixtures.
-RUN mkdir -p /sbom-manifests/frontend-manifests \
+# The frontend is deployed as a bundle, so the image contains no package.json
+# of its packages and the SBOM scanner misses them. pnpm writes the frontend
+# and its runtime dependencies to a CycloneDX file, which the scanner reads
+# from the image.
+# pnpm 12 writes each author with the email address, such as
+# "Jane Doe <jane@example.com>". The jq filter removes the addresses from every
+# string except links and package IDs, and exits with an error when one
+# remains, so the build fails instead of shipping an address. jq exists in this
+# stage only.
+RUN apk add --no-cache jq
+COPY .github/scripts/sbom/strip-emails.jq /tmp/strip-emails.jq
+RUN mkdir -p /sbom-manifests \
   && cd assets \
-  && pnpm list --prod --depth Infinity --parseable \
-    | grep -vx "$PWD" \
-    | sed -e 's|^/app/||' -e 's|$|/package.json|' > /tmp/frontend-manifests \
-  && cd /app \
-  && xargs -a /tmp/frontend-manifests cp --parents -t /sbom-manifests/frontend-manifests
+  && pnpm sbom --prod --sbom-format cyclonedx --sbom-type application \
+    --out /tmp/mindwendel-frontend.raw.cdx.json \
+  && jq -f /tmp/strip-emails.jq /tmp/mindwendel-frontend.raw.cdx.json \
+    > /sbom-manifests/mindwendel-frontend.cdx.json \
+  && rm /tmp/mindwendel-frontend.raw.cdx.json
 
 # Compile the release
 RUN mix compile
