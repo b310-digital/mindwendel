@@ -102,21 +102,20 @@ RUN cd assets && pnpm install --frozen-lockfile --prod
 # compile assets
 RUN mix assets.deploy
 
-# The SBOM scanner reads packages from manifests, and a bundle contains none. The
-# image therefore carries the package.json of each production package. pnpm
-# stores the packages in node_modules/.pnpm, so a search of node_modules would
-# miss the transitive ones. pnpm lists the directory of every production
-# package instead, transitive ones included, as an absolute path. The first
-# line is assets/ itself and is dropped. The copies keep their path relative to
-# /app. Only the package.json at the root of each package is copied, nothing
-# below it, such as test fixtures.
-RUN mkdir -p /sbom-manifests/frontend-manifests \
+# The bundle contains no package.json, so pnpm writes the frontend packages to
+# a CycloneDX file for the SBOM scanner. pnpm lists the phoenix packages with a
+# file path as version. jq drops them, because the backend SBOM lists them with
+# their Hex version. jq also strips the email addresses of the authors.
+RUN apk add --no-cache jq
+COPY .github/scripts/sbom/strip-emails.jq /tmp/strip-emails.jq
+RUN mkdir -p /sbom-manifests \
   && cd assets \
-  && pnpm list --prod --depth Infinity --parseable \
-    | grep -vx "$PWD" \
-    | sed -e 's|^/app/||' -e 's|$|/package.json|' > /tmp/frontend-manifests \
-  && cd /app \
-  && xargs -a /tmp/frontend-manifests cp --parents -t /sbom-manifests/frontend-manifests
+  && pnpm sbom --prod --sbom-format cyclonedx --sbom-type application \
+    --out /tmp/mindwendel-frontend.raw.cdx.json \
+  && jq 'del(.components[] | select(.version | startswith("file:")))' \
+    /tmp/mindwendel-frontend.raw.cdx.json \
+    | jq -f /tmp/strip-emails.jq > /sbom-manifests/mindwendel-frontend.cdx.json \
+  && rm /tmp/mindwendel-frontend.raw.cdx.json
 
 # Compile the release
 RUN mix compile
@@ -127,15 +126,21 @@ COPY config/runtime.exs config/
 COPY rel rel
 RUN mix release
 
-# A release holds no manifest of its Hex packages either, so the image carries
-# the mix.lock entries of the applications in the release. Each directory name
-# in the release, such as phoenix-1.8.17, is turned into its mix.lock key. This
-# drops build, development and test dependencies.
-RUN mkdir -p /sbom-manifests/backend-manifests \
-  && ls _build/${MIX_ENV}/rel/mindwendel/lib \
-    | sed -e 's/-[0-9].*$//' -e 's/.*/  "&": /' > /tmp/release-applications \
-  && { echo '%{'; grep -F -f /tmp/release-applications mix.lock; echo '}'; } \
-    > /sbom-manifests/backend-manifests/mix.lock
+# The sbom package writes the production Hex packages, Erlang/OTP and Elixir
+# to a CycloneDX file. sbom is a development dependency, so the task runs with
+# MIX_ENV=dev, after the release. The compile is its own command, because the
+# task fails to start when Mix compiles in the same call. The scanner prefixes
+# each package name with its group, such as hexpm/phoenix, so jq drops the
+# groups.
+COPY config/dev.exs config/
+RUN MIX_ENV=dev mix deps.get --only dev \
+  && MIX_ENV=dev mix compile \
+  && MIX_ENV=dev mix sbom.cyclonedx --only prod --no-enhance-metadata \
+    --no-vulnerabilities --output /tmp/mindwendel-backend.raw.cdx.json \
+  && jq 'del(.metadata.component.group, .components[].group)' \
+    /tmp/mindwendel-backend.raw.cdx.json \
+    | jq -f /tmp/strip-emails.jq > /sbom-manifests/mindwendel-backend.cdx.json \
+  && rm /tmp/mindwendel-backend.raw.cdx.json
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
