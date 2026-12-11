@@ -102,19 +102,10 @@ RUN cd assets && pnpm install --frozen-lockfile --prod
 # compile assets
 RUN mix assets.deploy
 
-# The frontend is deployed as a bundle, so the image contains no package.json
-# of its packages and the SBOM scanner misses them. pnpm writes the frontend
-# and its runtime dependencies to a CycloneDX file, which the scanner reads
-# from the image.
-# phoenix, phoenix_html and phoenix_live_view come from the Hex packages in
-# deps/, so pnpm writes "file:../deps/<name>" as their version. The first jq
-# call drops these entries, because the backend SBOM lists the same packages
-# with their Hex version.
-# pnpm 12 writes each author with the email address, such as
-# "Jane Doe <jane@example.com>". The jq filter removes the addresses from every
-# string except links and package IDs, and exits with an error when one
-# remains, so the build fails instead of shipping an address. jq exists in this
-# stage only.
+# The bundle contains no package.json, so pnpm writes the frontend packages to
+# a CycloneDX file for the SBOM scanner. jq drops the phoenix packages, which
+# pnpm lists with a file path as version and the backend SBOM lists with their
+# Hex version, and strips the email addresses of the authors.
 RUN apk add --no-cache jq
 COPY .github/scripts/sbom/strip-emails.jq /tmp/strip-emails.jq
 RUN mkdir -p /sbom-manifests \
@@ -135,17 +126,11 @@ COPY config/runtime.exs config/
 COPY rel rel
 RUN mix release
 
-# A release holds no manifest of its Hex packages either. The sbom package
-# writes the production dependencies from mix.lock to a CycloneDX file, with
-# Erlang/OTP and Elixir, and the scanner reads it from the image.
-# sbom is a development dependency, so the task runs with MIX_ENV=dev. That
-# needs the development dependencies and a compiled project. The compile runs
-# as its own command: the task fails to start when Mix compiles in the same
-# call. This step runs after the release, so it changes nothing in it.
-# --no-enhance-metadata and --no-vulnerabilities keep the task from calling
-# hex.pm and osv.dev, so the file depends on mix.lock only.
-# The scanner prefixes each package name with the group of the entry, such as
-# hexpm/phoenix, so the first jq call drops the groups.
+# The sbom package writes the production Hex packages, Erlang/OTP and Elixir
+# to a CycloneDX file. It is a development dependency, so the task runs with
+# MIX_ENV=dev, after the release. The compile is its own command, because the
+# task fails to start when Mix compiles in the same call. jq drops the groups,
+# which the scanner prefixes to the package names, such as hexpm/phoenix.
 COPY config/dev.exs config/
 RUN MIX_ENV=dev mix deps.get --only dev \
   && MIX_ENV=dev mix compile \
