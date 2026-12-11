@@ -25,8 +25,11 @@ mindwendel-*.tar
 # If NPM crashes, it generates a log, let's ignore it too.
 npm-debug.log
 
-# The directory NPM downloads your dependencies sources to.
+# The directory pnpm installs the frontend packages to.
 /assets/node_modules/
+
+# pnpm's package store. pnpm creates it in the project folder when it runs in the development container.
+/.pnpm-store/
 
 # Since we are building assets from assets/,
 # we ignore priv/static. You may want to comment

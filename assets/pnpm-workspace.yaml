@@ -1,0 +1,13 @@
+# Supply-chain safeguards for the frontend packages.
+# See docs/pnpm-security.md for what each setting does and how to change it.
+
+# Refuse package versions published less than 7 days ago (in minutes).
+minimumReleaseAge: 10080
+# New `pnpm add` calls write exact versions.
+saveExact: true
+# When a package with an install script is missing from allowBuilds, the install fails.
+strictDepBuilds: true
+# Packages whose install scripts may run. No current package has an install script.
+allowBuilds: {}
+# Forced versions for vulnerable transitive packages.
+overrides: {}

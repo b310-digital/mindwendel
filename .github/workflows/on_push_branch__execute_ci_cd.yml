@@ -197,3 +197,43 @@ jobs:
 
       - run: mix do local.hex --force, local.rebar --force
       - run: mix credo
+
+  # Fails on a high or critical advisory in the frontend production packages.
+  # See docs/pnpm-security.md. pnpm audit reads only the lockfile, so this job
+  # needs no install and no mix deps.
+  check_pnpm_audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          # Same Node major as the Dockerfile.
+          node-version: "24"
+
+      # Corepack runs the pnpm release that assets/package.json pins, when pnpm
+      # runs inside assets/.
+      - run: corepack enable
+      - run: pnpm audit --audit-level high --prod
+        working-directory: assets
+
+  # Fails a pull request that adds or changes a package with a license outside
+  # the allow-list. See docs/pnpm-security.md.
+  dependency_review:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          # Advisories are checked by check_pnpm_audit. This action has no
+          # 7-day grace period, so it only checks licenses.
+          vulnerability-check: false
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CC0-1.0, Unlicense, BlueOak-1.0.0, Zlib, CC-BY-4.0
+          # GitHub lists bootstrap as "CC-BY-3.0 AND MIT". The CC-BY-3.0 applies to
+          # the documentation website of bootstrap, which the npm package leaves out.
+          # The package itself is MIT.
+          allow-dependencies-licenses: pkg:npm/bootstrap

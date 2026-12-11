@@ -83,3 +83,5 @@ docker-compose*.yml
 
 # ignore devcontainer files:
 .devcontainer
+# pnpm package store, created by the development container
+/.pnpm-store/
