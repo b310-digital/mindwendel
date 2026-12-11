@@ -103,9 +103,9 @@ RUN cd assets && pnpm install --frozen-lockfile --prod
 RUN mix assets.deploy
 
 # The bundle contains no package.json, so pnpm writes the frontend packages to
-# a CycloneDX file for the SBOM scanner. jq drops the phoenix packages, which
-# pnpm lists with a file path as version and the backend SBOM lists with their
-# Hex version, and strips the email addresses of the authors.
+# a CycloneDX file for the SBOM scanner. pnpm lists the phoenix packages with a
+# file path as version. jq drops them, because the backend SBOM lists them with
+# their Hex version. jq also strips the email addresses of the authors.
 RUN apk add --no-cache jq
 COPY .github/scripts/sbom/strip-emails.jq /tmp/strip-emails.jq
 RUN mkdir -p /sbom-manifests \
@@ -127,10 +127,11 @@ COPY rel rel
 RUN mix release
 
 # The sbom package writes the production Hex packages, Erlang/OTP and Elixir
-# to a CycloneDX file. It is a development dependency, so the task runs with
+# to a CycloneDX file. sbom is a development dependency, so the task runs with
 # MIX_ENV=dev, after the release. The compile is its own command, because the
-# task fails to start when Mix compiles in the same call. jq drops the groups,
-# which the scanner prefixes to the package names, such as hexpm/phoenix.
+# task fails to start when Mix compiles in the same call. The scanner prefixes
+# each package name with its group, such as hexpm/phoenix, so jq drops the
+# groups.
 COPY config/dev.exs config/
 RUN MIX_ENV=dev mix deps.get --only dev \
   && MIX_ENV=dev mix compile \

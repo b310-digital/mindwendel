@@ -260,11 +260,17 @@ Every release attaches a signed CycloneDX SBOM per platform image, such as
 `.github/sbom.json`. A fork gets no SBOM until it sets `images[].image` and
 `supplier` there to its own values.
 
-The SBOM lists the packages of the runtime image, the production Hex packages
-with Erlang/OTP and Elixir, and the bundled frontend packages. The image build
-writes the last two to `/usr/share/mindwendel/mindwendel-backend.cdx.json`
-(`mix sbom.cyclonedx`) and `mindwendel-frontend.cdx.json` (`pnpm sbom`), and
-the scan reads them from the image. The SBOM contains no email addresses.
+The SBOM lists:
+
+- the packages of the runtime image
+- the production Hex packages, Erlang/OTP and Elixir
+- the bundled frontend packages
+
+The image build writes the Hex packages to
+`/usr/share/mindwendel/mindwendel-backend.cdx.json` with `mix sbom.cyclonedx`.
+The build writes the frontend packages to `mindwendel-frontend.cdx.json` in the same
+folder with `pnpm sbom`. The scan reads both files from the image. The SBOM
+contains no email addresses.
 
 `.github/workflows/sbom.yml`, `.github/actions/sbom-attest/action.yml` and the
 jq filters in `.github/scripts/sbom/` are identical to the files in
