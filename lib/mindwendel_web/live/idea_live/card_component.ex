@@ -52,4 +52,6 @@ defmodule MindwendelWeb.IdeaLive.CardComponent do
     IdeaLabels.remove_idea_label_from_idea(socket.assigns.idea, idea_label_id)
     {:noreply, socket}
   end
+
+  def sorted_labels(idea), do: Enum.sort_by(idea.idea_labels, & &1.position_order)
 end

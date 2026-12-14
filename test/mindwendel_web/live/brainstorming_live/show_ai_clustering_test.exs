@@ -91,7 +91,7 @@ defmodule MindwendelWeb.BrainstormingLiveAIClusteringTest do
 
       refute has_element?(
                view,
-               "div[data-testid='#{existing_idea.id}'] span.IndexComponent__IdeaLabelBadge[data-testid='#{label.id}']"
+               "div[data-testid='#{existing_idea.id}'] span.IdeaCard__LabelChip[data-testid='#{label.id}']"
              )
 
       cluster_click_html =
@@ -109,7 +109,7 @@ defmodule MindwendelWeb.BrainstormingLiveAIClusteringTest do
 
       assert has_element?(
                view,
-               "div[data-testid='#{existing_idea.id}'] span.IndexComponent__IdeaLabelBadge[data-testid='#{label.id}']",
+               "div[data-testid='#{existing_idea.id}'] span.IdeaCard__LabelChip[data-testid='#{label.id}']",
                label.name
              )
 
@@ -123,7 +123,7 @@ defmodule MindwendelWeb.BrainstormingLiveAIClusteringTest do
 
       assert has_element?(
                view,
-               "div[data-testid='#{new_idea.id}'] span.IndexComponent__IdeaLabelBadge[data-testid='#{label.id}']",
+               "div[data-testid='#{new_idea.id}'] span.IdeaCard__LabelChip[data-testid='#{label.id}']",
                label.name
              )
     end

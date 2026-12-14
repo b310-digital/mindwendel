@@ -230,7 +230,7 @@ defmodule MindwendelWeb.BrainstormingLive.ShowIdeaCommentTest do
   end
 
   defp html_selector_button_idea_show_link do
-    ".card-body-mindwendel-idea > a:nth-child(3)"
+    ".card-body-mindwendel-idea .IdeaCard__Actions a[title=\"Show idea\"]"
   end
 
   defp html_selector_button_delete do

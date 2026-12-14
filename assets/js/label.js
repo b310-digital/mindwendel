@@ -3,4 +3,24 @@ const setIdeaLabelBackgroundColor = (el) => {
   el.style.backgroundColor = color;
 }
 
-export { setIdeaLabelBackgroundColor }
+const LABEL_COLOR_FORMAT = /^#[0-9a-f]{6}$/i
+
+// Colors the idea card in its label colors: the label color for one label,
+// a diagonal gradient across all label colors for several labels.
+// The function writes the value to the `--idea-card-bg` custom property through the DOM,
+// because the content security policy blocks inline style attributes.
+const setIdeaCardLabelBackground = (el) => {
+  const colors = (el.getAttribute("data-label-colors") || "")
+    .split(",")
+    .filter((color) => LABEL_COLOR_FORMAT.test(color))
+
+  if (colors.length === 0) {
+    el.style.removeProperty("--idea-card-bg")
+  } else if (colors.length === 1) {
+    el.style.setProperty("--idea-card-bg", colors[0])
+  } else {
+    el.style.setProperty("--idea-card-bg", `linear-gradient(135deg, ${colors.join(", ")})`)
+  }
+}
+
+export { setIdeaLabelBackgroundColor, setIdeaCardLabelBackground }
