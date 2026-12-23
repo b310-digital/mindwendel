@@ -7,6 +7,7 @@ defmodule Mindwendel.Brainstormings do
   alias Mindwendel.Repo
 
   alias Mindwendel.Accounts.User
+  alias Mindwendel.Attachments
   alias Mindwendel.Brainstormings.Brainstorming
   alias Mindwendel.Brainstormings.Idea
   alias Mindwendel.Brainstormings.IdeaLabel
@@ -203,11 +204,46 @@ defmodule Mindwendel.Brainstormings do
     end)
   end
 
-  def empty(%Brainstorming{} = brainstorming) do
-    # we only delete ideas - labels and users should be left intact:
-    Repo.delete_all(from lane in Lane, where: lane.brainstorming_id == ^brainstorming.id)
+  @doc """
+  Removes all lanes and ideas of a brainstorming, including the attached files.
+  The brainstorming itself, its label definitions and its users stay.
 
-    broadcast({:ok, brainstorming}, :brainstorming_updated)
+  Nothing but files is deleted if the object storage fails to delete a file, so that
+  emptying can be repeated.
+
+  ## Examples
+
+      iex> empty(brainstorming)
+      {:ok, %Brainstorming{}}
+
+      iex> empty(brainstorming)
+      {:error, :attachments_not_deleted}
+
+  """
+  def empty(%Brainstorming{id: brainstorming_id} = brainstorming) do
+    with :ok <- Attachments.delete_attached_files_of_brainstorming(brainstorming_id) do
+      {:ok, _} = Repo.transaction(fn -> delete_ideas_and_lanes(brainstorming_id) end)
+
+      broadcast({:ok, brainstorming}, :brainstorming_updated)
+    end
+  end
+
+  defp delete_ideas_and_lanes(brainstorming_id) do
+    lanes = from lane in Lane, where: lane.brainstorming_id == ^brainstorming_id
+
+    # Deleting a lane also deletes its ideas. Old data can contain ideas of other
+    # brainstormings in these lanes, which have to be kept.
+    Repo.update_all(
+      from(idea in Idea,
+        where:
+          idea.lane_id in subquery(select(lanes, [lane], lane.id)) and
+            idea.brainstorming_id != ^brainstorming_id
+      ),
+      set: [lane_id: nil]
+    )
+
+    Repo.delete_all(from idea in Idea, where: idea.brainstorming_id == ^brainstorming_id)
+    Repo.delete_all(lanes)
   end
 
   @doc """

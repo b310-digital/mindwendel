@@ -681,3 +681,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "likes"
 msgstr ""
+
+#: lib/mindwendel_web/live/admin/brainstorming_live/edit.ex:171
+#, elixir-autogen, elixir-format
+msgid "Your brainstorming could not be emptied. Please try again."
+msgstr "Your brainstorming could not be emptied. Please try again."
