@@ -71,6 +71,9 @@ When you use [docker compose](https://docs.docker.com/compose/), you will be usi
         # See https://www.howtogeek.com/howto/30184/10-ways-to-generate-a-random-password-from-the-command-line/
         SECRET_KEY_BASE: "generate_your_own_secret_key_base_and_save_it"
 
+        # Required, generate with `openssl rand -hex 32`, use the same value on all nodes of a cluster
+        RELEASE_COOKIE:
+
         # Add the url host that points to this mindwendel installation.
         # This is used by mindwendel to generate urls with the right host throughout the app.
         URL_HOST: localhost
@@ -139,7 +142,7 @@ When you use [docker compose](https://docs.docker.com/compose/), you will be usi
   docker compose up -d
   ```
 
-  Note: `docker-compose-prod.yml` requires the object storage credentials and `VAULT_ENCRYPTION_KEY_BASE64` to be set and refuses to start otherwise, even when `MW_FEATURE_IDEA_FILE_UPLOAD` is `false`.
+  Note: `docker-compose-prod.yml` requires the object storage credentials and `VAULT_ENCRYPTION_KEY_BASE64` to be set and refuses to start otherwise, even when `MW_FEATURE_IDEA_FILE_UPLOAD` is `false`. `RELEASE_COOKIE` is always required, the app does not start without it.
 
 - To create the storage bucket (only once, after the containers are up):
 

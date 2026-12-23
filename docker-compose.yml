@@ -28,6 +28,8 @@ services:
       # - `date +%s | shasum -a 256 | base64 | head -c 64 ; echo`
       # !!ATTENTION: DO NOT USE THIS FOR PRODUCTION!!
       SECRET_KEY_BASE: ${DOCKER_COMPOSE_APP_SECRET_KEY_BASE:-NDliN2UzNjAzMTlmMWIxODZhNzRjMDIzMDY2OTQ5N2Q4NGU3MjUxZjM0YmI0ZGY1}
+      # Example for development, generate one for production with `openssl rand -hex 32`
+      RELEASE_COOKIE: ${DOCKER_COMPOSE_APP_RELEASE_COOKIE:-mindwendel-dev-cookie}
       TEST_DATABASE_HOST: ${DOCKER_COMPOSE_APP_TEST_DATABASE_HOST:-postgres}
       TEST_DATABASE_NAME: ${DOCKER_COMPOSE_APP_TEST_DATABASE_NAME:-mindwendel-test}
       TEST_DATABASE_USER_PASSWORD: ${DOCKER_COMPOSE_APP_TEST_DATABASE_USER_PASSWORD:-mindwendel-user-password}
