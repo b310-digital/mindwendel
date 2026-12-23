@@ -159,9 +159,18 @@ defmodule MindwendelWeb.Admin.BrainstormingLive.Edit do
       when brainstorming_admin_url_id == socket.assigns.brainstorming.admin_url_id do
     brainstorming = socket.assigns.brainstorming
 
-    Brainstormings.empty(brainstorming)
+    case Brainstormings.empty(brainstorming) do
+      {:ok, _} ->
+        {:noreply, push_navigate(socket, to: ~p"/brainstormings/#{brainstorming.id}")}
 
-    {:noreply, push_navigate(socket, to: ~p"/brainstormings/#{brainstorming.id}")}
+      {:error, _} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Your brainstorming could not be emptied. Please try again.")
+         )}
+    end
   end
 
   defp cancel_changeset_timer(socket) do
