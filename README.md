@@ -147,6 +147,7 @@ mix gettext.extract --merge
 
 - Adjust all configs in `.env.prod`, e.g. database settings, ports, disable ssl env vars if necessary
   - `DOCKER_COMPOSE_APP_PROD_OBJECT_STORAGE_USER`, `DOCKER_COMPOSE_APP_PROD_OBJECT_STORAGE_PASSWORD` and `DOCKER_COMPOSE_APP_PROD_VAULT_ENCRYPTION_KEY_BASE64` are required, docker compose refuses to start without them. The storage credentials are used by both mindwendel and rustfs, so pick a long random password. See [File Storage](#file-storage) for generating the vault key.
+  - `DOCKER_COMPOSE_APP_PROD_RELEASE_COOKIE` is required, the app does not start without `RELEASE_COOKIE`. Generate a secret value, e.g. with `openssl rand -hex 32`. In a cluster, all nodes need the same value.
 
 - Start everything at once (including a forced build):
 
