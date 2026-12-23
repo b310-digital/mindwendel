@@ -401,7 +401,7 @@ defmodule Mindwendel.Ideas do
 
             {:error, changeset} ->
               Logger.warning(
-                "Failed to update idea with link, errors: #{inspect(changeset.errors)}"
+                "Failed to update idea with link, invalid fields: #{Enum.join(Keyword.keys(changeset.errors), ", ")}"
               )
 
               :error

@@ -13,7 +13,7 @@ defmodule Mindwendel.Repo.DataMigrations.MigrateAddLanesToBrainstormings do
         script.
         """)
 
-        Logger.error(Exception.format(:error, e, __STACKTRACE__))
+        Logger.error(Mindwendel.ErrorDescription.describe(e, __STACKTRACE__))
 
         reraise e, __STACKTRACE__
     end

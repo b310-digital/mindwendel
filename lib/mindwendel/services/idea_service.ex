@@ -6,6 +6,7 @@ defmodule Mindwendel.Services.IdeaService do
   and automatically add them to brainstorming sessions.
   """
 
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Ideas
   alias Mindwendel.Services.ChatCompletions.ChatCompletionsService
 
@@ -55,7 +56,7 @@ defmodule Mindwendel.Services.IdeaService do
         create_generated_ideas(brainstorming, generated_ideas, default_lane_id)
       else
         {:error, reason} ->
-          Logger.warning("Failed to generate ideas: #{inspect(reason)}")
+          Logger.warning("Failed to generate ideas: #{ErrorDescription.describe(reason)}")
           {:error, reason}
       end
     else
@@ -81,9 +82,11 @@ defmodule Mindwendel.Services.IdeaService do
     {successful, failed} = Enum.split_with(results, &match?({:ok, _}, &1))
 
     unless Enum.empty?(failed) do
-      errors = Enum.map(failed, fn {:error, changeset} -> changeset.errors end)
+      fields = Enum.flat_map(failed, fn {:error, changeset} -> Keyword.keys(changeset.errors) end)
 
-      Logger.warning("Failed to create #{length(failed)} ideas: #{inspect(errors)}")
+      Logger.warning(
+        "Failed to create #{length(failed)} ideas, invalid fields: #{Enum.join(Enum.uniq(fields), ", ")}"
+      )
     end
 
     successful_ideas = Enum.map(successful, fn {:ok, idea} -> idea end)

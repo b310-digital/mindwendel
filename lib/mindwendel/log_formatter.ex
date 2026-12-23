@@ -22,7 +22,7 @@ defmodule Mindwendel.LogFormatter do
   rescue
     # E.g. invalid UTF-8 in a request path. Without this, Erlang logs the unfiltered event.
     error ->
-      message = "Log message could not be formatted: #{inspect(error.__struct__)}"
+      message = "Log message could not be formatted: #{ErrorDescription.describe(error)}"
 
       %{event | msg: {:string, message}, meta: Map.take(event.meta, [:time])}
       |> Basic.format(opts)

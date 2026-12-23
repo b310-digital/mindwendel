@@ -49,14 +49,8 @@ defmodule MindwendelWeb.LaneLive.IndexComponent do
     end
   end
 
-  def handle_event(
-        "change_position",
-        params,
-        socket
-      ) do
-    Logger.warning(
-      "Handle event 'change_position', missing required params, got #{inspect(Map.keys(params))}"
-    )
+  def handle_event("change_position", _params, socket) do
+    Logger.warning("Handle event 'change_position', missing required params")
 
     {:noreply, socket}
   end

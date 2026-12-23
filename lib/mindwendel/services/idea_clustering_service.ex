@@ -11,6 +11,7 @@ defmodule Mindwendel.Services.IdeaClusteringService do
   alias Ecto.UUID
   alias Mindwendel.AI.Schemas.IdeaLabelAssignment
   alias Mindwendel.Brainstormings.Brainstorming
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.IdeaLabels
   alias Mindwendel.Ideas
   alias Mindwendel.Repo
@@ -75,12 +76,12 @@ defmodule Mindwendel.Services.IdeaClusteringService do
       handle_assignments(brainstorming, ideas, assignments)
     else
       {:error, %{} = validation_errors} ->
-        Logger.error("AI clustering returned invalid assignments: #{inspect(validation_errors)}")
+        Logger.error("AI clustering returned invalid assignments")
 
         {:error, {:invalid_assignments, validation_errors}}
 
       {:error, reason} ->
-        Logger.error("AI clustering failed: #{inspect(reason)}")
+        Logger.error("AI clustering failed: #{ErrorDescription.describe(reason)}")
         {:error, reason}
     end
   end

@@ -32,7 +32,7 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
           {:error, :hourly_limit_exceeded}
 
         {:error, reason} = error ->
-          Logger.error("LLM request failed: #{inspect(reason)}")
+          Logger.error("LLM request failed: #{ErrorDescription.describe(reason)}")
           error
       end
     else
@@ -60,7 +60,7 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
           {:error, :hourly_limit_exceeded}
 
         {:error, reason} = error ->
-          Logger.error("LLM clustering request failed: #{inspect(reason)}")
+          Logger.error("LLM clustering request failed: #{ErrorDescription.describe(reason)}")
           error
       end
     else
@@ -289,7 +289,7 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
         Logger.error("""
         OpenAI API error:
         Status: #{status}
-        Error: #{error.name} #{inspect(error.kind)} #{inspect(error.code)}
+        Error: #{ErrorDescription.describe(error.kind)}
         Provider: #{ai_config[:provider]}
         Model: #{ai_config[:model]}
         """)
@@ -340,7 +340,7 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
         Logger.error("""
         OpenAI API error during clustering:
         Status: #{status}
-        Error: #{error.name} #{inspect(error.kind)} #{inspect(error.code)}
+        Error: #{ErrorDescription.describe(error.kind)}
         Provider: #{ai_config[:provider]}
         Model: #{ai_config[:model]}
         """)

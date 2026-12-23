@@ -7,6 +7,7 @@ defmodule MindwendelWeb.BrainstormingLive.Show do
   alias Mindwendel.Brainstormings
   alias Mindwendel.Brainstormings.Idea
   alias Mindwendel.Brainstormings.Lane
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Ideas
   alias Mindwendel.Lanes
   alias Mindwendel.LocalStorage
@@ -273,7 +274,7 @@ defmodule MindwendelWeb.BrainstormingLive.Show do
   end
 
   defp handle_ai_generation_result({:error, reason}, _id, socket) do
-    Logger.error("AI idea generation failed: #{inspect(reason)}")
+    Logger.error("AI idea generation failed: #{ErrorDescription.describe(reason)}")
     {:noreply, put_flash(socket, :error, gettext("Failed to generate ideas"))}
   end
 
@@ -327,7 +328,9 @@ defmodule MindwendelWeb.BrainstormingLive.Show do
         assign(socket, :brainstorming, brainstorming)
 
       {:error, reason} ->
-        Logger.warning("Failed to refresh brainstorming after AI clustering: #{inspect(reason)}")
+        Logger.warning(
+          "Failed to refresh brainstorming after AI clustering: #{ErrorDescription.describe(reason)}"
+        )
 
         socket
     end
