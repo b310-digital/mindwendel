@@ -26,12 +26,12 @@ msgstr "Come potremmo ..."
 msgid "Ready?"
 msgstr "Pronto?"
 
-#: lib/mindwendel_web/live/brainstorming_live/show.ex:380
+#: lib/mindwendel_web/live/brainstorming_live/show.ex:378
 #, elixir-autogen, elixir-format
 msgid "%{name} - Edit"
 msgstr "%{name} - Modifica"
 
-#: lib/mindwendel_web/live/brainstorming_live/show.ex:357
+#: lib/mindwendel_web/live/brainstorming_live/show.ex:355
 #, elixir-autogen, elixir-format
 msgid "%{name} - New Idea"
 msgstr "%{name} - Nuova Idea"
@@ -380,7 +380,7 @@ msgstr "Rimuovi etichetta dall'idea"
 msgid "Type the label name"
 msgstr "Digita il nome dell'etichetta"
 
-#: lib/mindwendel_web/live/brainstorming_live/show.ex:369
+#: lib/mindwendel_web/live/brainstorming_live/show.ex:367
 #, elixir-autogen, elixir-format, fuzzy
 msgid "%{name} - New Lane"
 msgstr "%{name} - Nuova Categoria"

@@ -7,8 +7,8 @@ defmodule Mindwendel.Attachments.File do
   require Logger
 
   schema "idea_files" do
-    field :name, :string
-    field :path, :string
+    field :name, :string, redact: true
+    field :path, :string, redact: true
     field :file_type, :string
 
     # Uploaded files are not deleted automatically. If an idea is deleted and an

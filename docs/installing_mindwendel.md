@@ -66,10 +66,8 @@ When you use [docker compose](https://docs.docker.com/compose/), you will be usi
         VAULT_ENCRYPTION_KEY_BASE64:
 
         # Add a secret key base for mindwendel for encrypting the use session
-        # NOTE: There are multiple commands you can use to generate a secret key base. Pick one command you like, e.g.:
-        # `date +%s | sha256sum | base64 | head -c 64 ; echo`
-        # See https://www.howtogeek.com/howto/30184/10-ways-to-generate-a-random-password-from-the-command-line/
-        SECRET_KEY_BASE: "generate_your_own_secret_key_base_and_save_it"
+        # Required, generate with `openssl rand -base64 48`
+        SECRET_KEY_BASE:
 
         # Required, generate with `openssl rand -hex 32`, use the same value on all nodes of a cluster
         RELEASE_COOKIE:

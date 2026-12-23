@@ -4,9 +4,13 @@ defmodule Mindwendel.Application do
   @moduledoc false
 
   use Application
+  alias Mindwendel.DeletionSchedule
   require Logger
 
   def start(_type, _args) do
+    # The library logs complete requests, which contain ideas. Mindwendel logs the errors itself.
+    Logger.put_application_level(:openai_ex, :none)
+
     # The URI module in elixir does not know about the default port for the websocket protocol,
     # see https://hexdocs.pm/elixir/1.12/URI.html#default_port/1
     #
@@ -62,7 +66,11 @@ defmodule Mindwendel.Application do
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Mindwendel.Supervisor]
-    Supervisor.start_link(children, opts)
+
+    with {:ok, pid} <- Supervisor.start_link(children, opts) do
+      Logger.info(DeletionSchedule.describe())
+      {:ok, pid}
+    end
   end
 
   # Tell Phoenix to update the endpoint configuration

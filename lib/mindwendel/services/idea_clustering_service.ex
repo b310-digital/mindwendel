@@ -47,11 +47,11 @@ defmodule Mindwendel.Services.IdeaClusteringService do
 
     cond do
       Enum.empty?(brainstorming.labels) ->
-        Logger.debug("Skipping AI clustering for #{brainstorming.id}: no labels available")
+        Logger.debug("Skipping AI clustering: no labels available")
         {:ok, :skipped}
 
       Enum.empty?(ideas) ->
-        Logger.debug("Skipping AI clustering for #{brainstorming.id}: no ideas to cluster")
+        Logger.debug("Skipping AI clustering: no ideas to cluster")
         {:ok, :skipped}
 
       true ->
@@ -72,25 +72,15 @@ defmodule Mindwendel.Services.IdeaClusteringService do
              locale
            ),
          {:ok, assignments} <- normalize_assignments(raw_assignments) do
-      Logger.debug(fn ->
-        truncated =
-          raw_assignments
-          |> inspect(limit: 15, printable_limit: 300, width: 80)
-
-        "AI clustering raw assignments: #{truncated}"
-      end)
-
       handle_assignments(brainstorming, ideas, assignments)
     else
       {:error, %{} = validation_errors} ->
-        Logger.error(
-          "AI clustering returned invalid assignments for #{brainstorming.id}: #{inspect(validation_errors)}"
-        )
+        Logger.error("AI clustering returned invalid assignments: #{inspect(validation_errors)}")
 
         {:error, {:invalid_assignments, validation_errors}}
 
       {:error, reason} ->
-        Logger.error("AI clustering failed for #{brainstorming.id}: #{inspect(reason)}")
+        Logger.error("AI clustering failed: #{inspect(reason)}")
         {:error, reason}
     end
   end
@@ -108,9 +98,7 @@ defmodule Mindwendel.Services.IdeaClusteringService do
            )
          end) do
       {:ok, assignments} ->
-        Logger.info(
-          "AI clustering applied to #{length(assignments)} ideas in brainstorming #{brainstorming.id}"
-        )
+        Logger.info("AI clustering applied to #{length(assignments)} ideas")
 
         {:ok, assignments}
 

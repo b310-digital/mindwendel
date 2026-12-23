@@ -7,7 +7,7 @@ defmodule Mindwendel.Brainstormings.Lane do
   alias Mindwendel.Lanes
 
   schema "lanes" do
-    field :name, :string
+    field :name, :string, redact: true
     field :position_order, :integer
     belongs_to :brainstorming, Brainstorming
     has_many :ideas, Idea, preload_order: [asc: :position_order, asc: :inserted_at]

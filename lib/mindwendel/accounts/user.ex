@@ -9,7 +9,7 @@ defmodule Mindwendel.Accounts.User do
   alias Mindwendel.Brainstormings.Idea
 
   schema "users" do
-    field :username, :string, default: "Anonymous"
+    field :username, :string, default: "Anonymous", redact: true
     has_many :created_brainstormings, Brainstorming, foreign_key: :creating_user_id
     many_to_many :brainstormings, Brainstorming, join_through: BrainstormingUser
 

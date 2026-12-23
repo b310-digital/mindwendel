@@ -12,8 +12,8 @@ defmodule Mindwendel.AI.Schemas.IdeaResponse do
 
   @primary_key false
   embedded_schema do
-    field :idea, :string
-    field :rationale, :string
+    field :idea, :string, redact: true
+    field :rationale, :string, redact: true
     field :lane_id, :string
   end
 

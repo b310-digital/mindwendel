@@ -81,9 +81,9 @@ defmodule Mindwendel.Services.IdeaService do
     {successful, failed} = Enum.split_with(results, &match?({:ok, _}, &1))
 
     unless Enum.empty?(failed) do
-      Logger.warning(
-        "Failed to create #{length(failed)} ideas for brainstorming #{brainstorming.id}: #{inspect(failed)}"
-      )
+      errors = Enum.map(failed, fn {:error, changeset} -> changeset.errors end)
+
+      Logger.warning("Failed to create #{length(failed)} ideas: #{inspect(errors)}")
     end
 
     successful_ideas = Enum.map(successful, fn {:ok, idea} -> idea end)
@@ -96,7 +96,7 @@ defmodule Mindwendel.Services.IdeaService do
     if MapSet.member?(valid_lane_ids, lane_id) do
       lane_id
     else
-      Logger.debug("AI returned invalid lane_id #{lane_id}, using default lane")
+      Logger.debug("AI returned invalid lane_id, using default lane")
       default_lane_id
     end
   end

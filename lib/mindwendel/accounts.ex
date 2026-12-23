@@ -3,6 +3,7 @@ defmodule Mindwendel.Accounts do
   alias Mindwendel.Accounts.BrainstormingModeratingUser
   alias Mindwendel.Accounts.User
   alias Mindwendel.Brainstormings.Brainstorming
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Repo
 
   require Logger
@@ -167,8 +168,10 @@ defmodule Mindwendel.Accounts do
         end
       rescue
         e ->
-          Logger.error("Error while deleting inactive user: #{inactive_user.id}")
-          Logger.error(e)
+          Logger.error(
+            "Error while deleting inactive user: " <>
+              ErrorDescription.describe(e, __STACKTRACE__)
+          )
       end
     end)
 

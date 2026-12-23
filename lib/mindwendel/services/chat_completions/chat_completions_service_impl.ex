@@ -5,6 +5,7 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
   alias Mindwendel.AI.Schemas.IdeaLabelAssignment
   alias Mindwendel.AI.Schemas.IdeaResponse
   alias Mindwendel.AI.TokenTrackingService
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Services.ChatCompletions.ChatCompletionsService
   alias OpenaiEx.Chat.Completions, as: ChatCompletions
   alias OpenaiEx.Error, as: OpenAIError
@@ -284,12 +285,11 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
       {:ok, response} when is_map(response) ->
         {:ok, response}
 
-      {:error, %OpenAIError{status_code: status, message: message} = error} ->
+      {:error, %OpenAIError{status_code: status} = error} ->
         Logger.error("""
         OpenAI API error:
         Status: #{status}
-        Message: #{message || "No message"}
-        Full error: #{inspect(error)}
+        Error: #{error.name} #{inspect(error.kind)} #{inspect(error.code)}
         Provider: #{ai_config[:provider]}
         Model: #{ai_config[:model]}
         """)
@@ -297,7 +297,7 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
         {:error, :llm_request_failed}
 
       {:error, error} ->
-        Logger.error("Unexpected OpenAI API error: #{inspect(error)}")
+        Logger.error("Unexpected OpenAI API error: #{ErrorDescription.describe(error)}")
         {:error, :llm_request_failed}
     end
   end
@@ -336,12 +336,11 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
       {:ok, response} when is_map(response) ->
         {:ok, response}
 
-      {:error, %OpenAIError{status_code: status, message: message} = error} ->
+      {:error, %OpenAIError{status_code: status} = error} ->
         Logger.error("""
         OpenAI API error during clustering:
         Status: #{status}
-        Message: #{message || "No message"}
-        Full error: #{inspect(error)}
+        Error: #{error.name} #{inspect(error.kind)} #{inspect(error.code)}
         Provider: #{ai_config[:provider]}
         Model: #{ai_config[:model]}
         """)
@@ -349,7 +348,10 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
         {:error, :llm_request_failed}
 
       {:error, error} ->
-        Logger.error("Unexpected OpenAI API error during clustering: #{inspect(error)}")
+        Logger.error(
+          "Unexpected OpenAI API error during clustering: #{ErrorDescription.describe(error)}"
+        )
+
         {:error, :llm_request_failed}
     end
   end
@@ -369,15 +371,8 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
         {:error, :invalid_format}
 
       {:error, %Jason.DecodeError{} = decode_error} ->
-        # Log the actual response content for debugging truncated/malformed JSON
-        content = extract_content(response) || "(no content)"
-        cleaned = strip_markdown_code_fences(content)
-
-        Logger.error("""
-        Failed to parse LLM JSON response: #{inspect(decode_error)}
-        Raw content (first 500 chars): #{String.slice(content, 0, 500)}
-        Cleaned content (first 500 chars): #{String.slice(cleaned, 0, 500)}
-        """)
+        # The response contains ideas, so only the position of the error is logged
+        Logger.error("Failed to parse LLM JSON response at position #{decode_error.position}")
 
         {:error, :json_parse_error}
     end
@@ -400,14 +395,10 @@ defmodule Mindwendel.Services.ChatCompletions.ChatCompletionsServiceImpl do
         {:error, :invalid_format}
 
       {:error, %Jason.DecodeError{} = decode_error} ->
-        content = extract_content(response) || "(no content)"
-        cleaned = strip_markdown_code_fences(content)
-
-        Logger.error("""
-        Failed to parse LLM clustering JSON response: #{inspect(decode_error)}
-        Raw content (first 500 chars): #{String.slice(content, 0, 500)}
-        Cleaned content (first 500 chars): #{String.slice(cleaned, 0, 500)}
-        """)
+        # The response contains ideas, so only the position of the error is logged
+        Logger.error(
+          "Failed to parse LLM clustering JSON response at position #{decode_error.position}"
+        )
 
         {:error, :json_parse_error}
 

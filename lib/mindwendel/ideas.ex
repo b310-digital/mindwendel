@@ -9,6 +9,7 @@ defmodule Mindwendel.Ideas do
   alias Mindwendel.Attachments
   alias Mindwendel.Brainstormings.Idea
   alias Mindwendel.Brainstormings.Like
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Lanes
 
   require Logger
@@ -400,15 +401,18 @@ defmodule Mindwendel.Ideas do
 
             {:error, changeset} ->
               Logger.warning(
-                "Failed to update idea with link: #{idea.id}, errors: #{inspect(changeset.errors)}"
+                "Failed to update idea with link, errors: #{inspect(changeset.errors)}"
               )
 
               :error
           end
         rescue
           error ->
-            Logger.error("Error scanning for link in idea #{idea.id}: #{inspect(error)}")
-            Logger.error(Exception.format(:error, error, __STACKTRACE__))
+            Logger.error(
+              "Error scanning for link in idea: " <>
+                ErrorDescription.describe(error, __STACKTRACE__)
+            )
+
             :error
         end
       end,

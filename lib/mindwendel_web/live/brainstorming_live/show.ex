@@ -327,9 +327,7 @@ defmodule MindwendelWeb.BrainstormingLive.Show do
         assign(socket, :brainstorming, brainstorming)
 
       {:error, reason} ->
-        Logger.warning(
-          "Failed to refresh brainstorming #{id} after AI clustering: #{inspect(reason)}"
-        )
+        Logger.warning("Failed to refresh brainstorming after AI clustering: #{inspect(reason)}")
 
         socket
     end
