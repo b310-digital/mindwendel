@@ -12,7 +12,7 @@ defmodule Mindwendel.Attachments do
 
   ## Examples
 
-      iex> get_attached_file("0323906b-b496-4778-ae67-1dd779d3de3c")
+      iex> get_attached_file("01010101-0101-0101-0101-010101010101")
       %File{ ... }
 
   """
@@ -25,7 +25,7 @@ defmodule Mindwendel.Attachments do
 
   ## Examples
 
-      iex> get_link("0323906b-b496-4778-ae67-1dd779d3de3c")
+      iex> get_link("01010101-0101-0101-0101-010101010101")
       %Link{ ... }
 
   """

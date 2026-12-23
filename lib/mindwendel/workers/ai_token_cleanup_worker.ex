@@ -7,6 +7,7 @@ defmodule Mindwendel.Workers.AiTokenCleanupWorker do
   use Oban.Worker, queue: :default, max_attempts: 3
 
   alias Mindwendel.AI.TokenTrackingService
+  alias Mindwendel.ErrorDescription
 
   require Logger
 
@@ -18,8 +19,8 @@ defmodule Mindwendel.Workers.AiTokenCleanupWorker do
         :ok
 
       {:error, reason} ->
-        Logger.error("Failed to clean up AI token records: #{inspect(reason)}")
-        {:error, reason}
+        Logger.error("Failed to clean up AI token records: #{ErrorDescription.describe(reason)}")
+        {:error, ErrorDescription.describe(reason)}
     end
   end
 end

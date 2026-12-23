@@ -32,6 +32,9 @@ config :logger, :console,
     :request_id
   ]
 
+# Keep secrets out of the logged parameters. "adminSecret" is sent when the LiveView connects.
+config :phoenix, :filter_parameters, ["password", "token", "adminSecret", "admin_url_id"]
+
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 

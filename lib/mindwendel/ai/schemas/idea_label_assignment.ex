@@ -63,7 +63,10 @@ defmodule Mindwendel.AI.Schemas.IdeaLabelAssignment do
   def cast_assignments(_), do: {:error, %{base: ["expected a list of assignments"]}}
 
   defp format_errors(changeset, index) do
-    Logger.debug("Invalid AI label assignment at index #{index}: #{inspect(changeset.errors)}")
+    Logger.debug(
+      "Invalid AI label assignment at index #{index}: #{Enum.join(Keyword.keys(changeset.errors), ", ")}"
+    )
+
     %{index => %{base: ["invalid assignment data"]}}
   end
 end

@@ -2,13 +2,14 @@ defmodule Mindwendel.Attachments.File do
   use Mindwendel.Schema
   import Ecto.Changeset
   alias Mindwendel.Brainstormings.Idea
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.FeatureFlag
   alias Mindwendel.Services.StorageService
   require Logger
 
   schema "idea_files" do
-    field :name, :string
-    field :path, :string
+    field :name, :string, redact: true
+    field :path, :string, redact: true
     field :file_type, :string
 
     # Uploaded files are not deleted automatically. If an idea is deleted and an
@@ -66,8 +67,8 @@ defmodule Mindwendel.Attachments.File do
 
   # Handles storage failures by adding a validation error to the changeset
   # This prevents Ecto from saving the record and provides user feedback
-  defp handle_storage_result(changeset, {:error, reason}) do
-    Logger.error("File storage failed: #{inspect(reason)}")
+  defp handle_storage_result(changeset, {:error, _reason}) do
+    Logger.error("File storage failed")
     add_error(changeset, :path, "failed to store file")
   end
 
@@ -81,13 +82,13 @@ defmodule Mindwendel.Attachments.File do
 
       {:error, :enoent} ->
         # File doesn't exist - this is acceptable (might have been already deleted)
-        Logger.debug("Temporary file already removed: #{tmp_path}")
+        Logger.debug("Temporary file already removed")
         :ok
 
       {:error, reason} ->
         # Deletion failed for other reasons - log but don't crash
         # This prevents blocking the user flow, but alerts ops to potential issues
-        Logger.error("Failed to delete temporary file #{tmp_path}: #{inspect(reason)}")
+        Logger.error("Failed to delete temporary file: #{ErrorDescription.describe(reason)}")
         :ok
     end
   end
