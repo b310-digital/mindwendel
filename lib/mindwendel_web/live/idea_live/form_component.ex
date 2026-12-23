@@ -68,15 +68,9 @@ defmodule MindwendelWeb.IdeaLive.FormComponent do
     if has_moderating_or_ownership_permission(idea.brainstorming_id, idea, current_user) do
       tmp_attachments = prepare_attachments(socket)
 
-      idea_params_merged =
-        idea_params
-        |> Map.put("user_id", idea.user_id || current_user.id)
-        |> Map.put("tmp_attachments", tmp_attachments)
+      idea_params_merged = Map.put(idea_params, "user_id", idea.user_id || current_user.id)
 
-      case Ideas.update_idea(
-             idea,
-             idea_params_merged
-           ) do
+      case Ideas.update_idea(idea, idea_params_merged, tmp_attachments) do
         {:ok, _idea} ->
           {:noreply,
            socket
@@ -114,9 +108,8 @@ defmodule MindwendelWeb.IdeaLive.FormComponent do
         "idea_labels",
         IdeaLabels.get_idea_labels(filtered_labels)
       )
-      |> Map.put("tmp_attachments", tmp_attachments)
 
-    case Ideas.create_idea(idea_params_merged) do
+    case Ideas.create_idea(idea_params_merged, tmp_attachments) do
       {:ok, _idea} ->
         {:ok, user} = update_username(socket.assigns.current_user, idea_params_merged["username"])
         send(self(), {:user_updated, user})

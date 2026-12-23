@@ -66,8 +66,35 @@ defmodule Mindwendel.Brainstormings.Idea do
     |> maybe_put_idea_labels(attrs)
     |> validate_length(:body, min: 1, max: 1023)
     |> add_position_order_if_missing()
-    |> validate_attachment_count(attrs)
-    |> maybe_put_attachments(attrs)
+  end
+
+  @doc """
+  Stores the uploaded files and adds them to the idea changeset.
+  """
+  def put_attachments(changeset, []), do: changeset
+
+  def put_attachments(%Ecto.Changeset{data: idea} = changeset, tmp_attachments) do
+    changeset = validate_attachment_count(changeset)
+
+    if FeatureFlag.enabled?(:feature_file_upload) and Enum.empty?(changeset.errors) do
+      new_files = Enum.map(tmp_attachments, &Attachments.change_attached_file(%File{}, &1))
+
+      # If the idea is being updated, the old files need to be added. Otherwise these will be deleted!
+      merged_files =
+        if idea.id, do: new_files ++ idea.files, else: new_files
+
+      put_assoc(changeset, :files, merged_files)
+    else
+      changeset
+    end
+  end
+
+  defp validate_attachment_count(%Ecto.Changeset{data: idea} = changeset) do
+    if Ecto.assoc_loaded?(idea.files) and length(idea.files) >= @max_file_attachments do
+      add_error(changeset, :files, "too_many_files")
+    else
+      changeset
+    end
   end
 
   @doc """
@@ -140,36 +167,6 @@ defmodule Mindwendel.Brainstormings.Idea do
   defp maybe_put_idea_labels(changeset, attrs) do
     if attrs["idea_labels"] do
       put_assoc(changeset, :idea_labels, attrs["idea_labels"])
-    else
-      changeset
-    end
-  end
-
-  defp validate_attachment_count(changeset, attrs) do
-    if Ecto.assoc_loaded?(changeset.data.files) and
-         length(changeset.data.files) > @max_file_attachments - 1 do
-      case attrs["tmp_attachments"] == nil or Enum.empty?(attrs["tmp_attachments"]) do
-        true -> changeset
-        false -> add_error(changeset, :files, "too_many_files")
-      end
-    else
-      changeset
-    end
-  end
-
-  defp maybe_put_attachments(%Ecto.Changeset{data: idea} = changeset, attrs) do
-    if FeatureFlag.enabled?(:feature_file_upload) and
-         attrs["tmp_attachments"] != nil and Enum.empty?(changeset.errors) do
-      new_files =
-        Enum.map(attrs["tmp_attachments"], fn change ->
-          Attachments.change_attached_file(%File{}, change)
-        end)
-
-      # Ff the idea is being updated, the old files need to be added. Otherwise these will be deleted!
-      merged_files =
-        if idea.id, do: new_files ++ idea.files, else: new_files
-
-      put_assoc(changeset, :files, merged_files)
     else
       changeset
     end

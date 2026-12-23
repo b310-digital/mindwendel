@@ -23,11 +23,13 @@ defmodule Mindwendel.Attachments.File do
   def changeset(attachment, attrs) do
     attachment
     |> cast(attrs, [:path, :name, :file_type])
+    |> validate_change(:path, &validate_tmp_path/2)
     |> maybe_store_from_path_tmp()
   end
 
   defp maybe_store_from_path_tmp(changeset) do
-    if FeatureFlag.enabled?(:feature_file_upload) and get_change(changeset, :path) do
+    if FeatureFlag.enabled?(:feature_file_upload) and changeset.valid? and
+         get_change(changeset, :path) do
       tmp_path = get_change(changeset, :path)
       object_filename = Path.basename(tmp_path)
       file_type = get_change(changeset, :file_type)
@@ -44,6 +46,17 @@ defmodule Mindwendel.Attachments.File do
     else
       changeset
     end
+  end
+
+  # Resolves the path (e.g. "../") and checks that it is inside PLUG_TMPDIR (optional)
+  # or the temporary directory of the system. An empty list means that the path is valid.
+  defp validate_tmp_path(:path, path) do
+    path = Path.expand(path)
+    tmp_dirs = Enum.reject([System.get_env("PLUG_TMPDIR"), System.tmp_dir!()], &is_nil/1)
+
+    if Enum.any?(tmp_dirs, &String.starts_with?(path, Path.expand(&1) <> "/")),
+      do: [],
+      else: [path: "is not a temporary file"]
   end
 
   # Handles successful storage by updating the path to the encrypted storage path

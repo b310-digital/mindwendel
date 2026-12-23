@@ -91,7 +91,7 @@ msgstr ""
 msgid "Export to HTML"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/form_component.ex:126
+#: lib/mindwendel_web/live/idea_live/form_component.ex:119
 #, elixir-autogen, elixir-format
 msgid "Idea created successfully"
 msgstr ""
@@ -457,7 +457,7 @@ msgstr ""
 msgid "Delete idea"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/form_component.ex:83
+#: lib/mindwendel_web/live/idea_live/form_component.ex:77
 #, elixir-autogen, elixir-format
 msgid "Idea updated"
 msgstr ""
@@ -474,17 +474,17 @@ msgstr ""
 msgid "No filename"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/form_component.ex:194
+#: lib/mindwendel_web/live/idea_live/form_component.ex:187
 #, elixir-autogen, elixir-format
 msgid "File type is not allowed"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/form_component.ex:192
+#: lib/mindwendel_web/live/idea_live/form_component.ex:185
 #, elixir-autogen, elixir-format
 msgid "The selected file is too large"
 msgstr ""
 
-#: lib/mindwendel_web/live/idea_live/form_component.ex:193
+#: lib/mindwendel_web/live/idea_live/form_component.ex:186
 #, elixir-autogen, elixir-format
 msgid "Too many files selected"
 msgstr ""

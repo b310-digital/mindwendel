@@ -59,5 +59,23 @@ defmodule Mindwendel.AttachmentsTest do
       result = Attachments.change_attached_file(attachment, %{name: "test"})
       assert result.changes.name == "test"
     end
+
+    test "only accepts files in the temporary directory" do
+      dir = "priv/static/uploads"
+      file_path = Path.expand("#{dir}/tmp_path_test")
+      File.mkdir_p!(dir)
+      File.write!(file_path, "test")
+      on_exit(fn -> File.rm(file_path) end)
+
+      relative_path = Path.join([System.tmp_dir!(), "../../../../../../..", file_path])
+      assert File.exists?(relative_path)
+
+      for path <- [file_path, relative_path] do
+        changeset = Attachments.change_attached_file(%Attachments.File{}, %{path: path})
+
+        assert %{path: ["is not a temporary file"]} = errors_on(changeset)
+        assert File.exists?(file_path)
+      end
+    end
   end
 end
