@@ -42,6 +42,9 @@ services:
       # See https://www.howtogeek.com/howto/30184/10-ways-to-generate-a-random-password-from-the-command-line/
       SECRET_KEY_BASE: ${DOCKER_COMPOSE_APP_PROD_SECRET_KEY_BASE:?}
 
+      # Generate with `openssl rand -hex 32`, use the same value on all nodes of a cluster
+      RELEASE_COOKIE: ${DOCKER_COMPOSE_APP_PROD_RELEASE_COOKIE:?}
+
       # Add the url host that points to this mindwendel installation.
       # This is used by mindwendel to generate urls with the right host throughout the app.
       URL_HOST: ${DOCKER_COMPOSE_APP_PROD_URL_HOST:?}
