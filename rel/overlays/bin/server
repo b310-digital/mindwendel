@@ -1,6 +1,9 @@
 #!/bin/sh
 cd -P -- "$(dirname -- "$0")"
 
+# Check before migrating, so that the database stays unchanged if the app cannot start
+: "${RELEASE_COOKIE:?is missing. You can generate one with: openssl rand -hex 32}"
+
 # Only continue if database is ready
 while ! pg_isready -q -d ${DATABASE_URL:-""} -h $DATABASE_HOST -p $DATABASE_PORT -U $DATABASE_USER
 do
