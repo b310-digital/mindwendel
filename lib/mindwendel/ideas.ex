@@ -357,10 +357,12 @@ defmodule Mindwendel.Ideas do
       iex> create_idea(%{field: bad_value})
       {:error, %Ecto.Changeset{}}
 
+  Uploaded files are passed separately from the attrs, see `Idea.put_attachments/2`.
   """
-  def create_idea(attrs \\ %{}) do
+  def create_idea(attrs \\ %{}, tmp_attachments \\ []) do
     %Idea{}
     |> Idea.create_changeset(attrs)
+    |> Idea.put_attachments(tmp_attachments)
     |> Repo.insert()
     |> case do
       {:ok, idea} ->
@@ -427,11 +429,13 @@ defmodule Mindwendel.Ideas do
       iex> update_idea(idea, %{field: bad_value})
       {:error, %Ecto.Changeset{}}
 
+  Uploaded files are passed separately from the attrs, see `Idea.put_attachments/2`.
   """
-  def update_idea(%Idea{} = idea, attrs) do
+  def update_idea(%Idea{} = idea, attrs, tmp_attachments \\ []) do
     result =
       idea
       |> Idea.changeset(attrs)
+      |> Idea.put_attachments(tmp_attachments)
       |> Repo.update()
 
     Lanes.broadcast_lanes_update(idea.brainstorming_id)
