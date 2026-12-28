@@ -249,7 +249,7 @@ if config_env() == :prod || config_env() == :dev do
     # For openai (default), base_url defaults to https://api.openai.com/v1
     {provider, api_base_url} =
       case System.get_env("MW_AI_API_BASE_URL") do
-        nil -> {:openai, nil}
+        val when val in [nil, ""] -> {:openai, nil}
         url -> {:openai_compatible, url}
       end
 
