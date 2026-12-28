@@ -22,7 +22,8 @@ alias Mindwendel.EnvHelper
 if config_env() == :prod do
   config :logger, :default_handler,
     formatter: {
-      LoggerJSON.Formatters.Basic,
+      # LoggerJSON.Formatters.Basic without ids
+      Mindwendel.LogFormatter,
       redactors: [
         {LoggerJSON.Redactors.RedactKeys,
          [
@@ -177,6 +178,9 @@ delete_brainstormings_after_days =
     30
   end
 
+brainstorming_removal_cron =
+  System.get_env("MW_FEATURE_BRAINSTORMING_REMOVAL_CRON", "@midnight")
+
 feature_file_upload = EnvHelper.enabled?("MW_FEATURE_IDEA_FILE_UPLOAD", "true")
 
 feature_privacy_imprint_enabled = EnvHelper.enabled?("MW_FEATURE_LEGAL_PRIVACY_LINKS", "false")
@@ -185,6 +189,7 @@ feature_privacy_imprint_enabled = EnvHelper.enabled?("MW_FEATURE_LEGAL_PRIVACY_L
 config :mindwendel, :options,
   feature_file_upload: feature_file_upload,
   feature_brainstorming_removal_after_days: delete_brainstormings_after_days,
+  feature_brainstorming_removal_cron: brainstorming_removal_cron,
   feature_privacy_imprint_enabled: feature_privacy_imprint_enabled,
   # use a strict csp everywhere except in development. we need to relax the setting a bit for webpack
   csp_relax: config_env() == :dev
@@ -192,8 +197,7 @@ config :mindwendel, :options,
 if config_env() == :prod || config_env() == :dev do
   # Build cron jobs list conditionally
   cron_jobs = [
-    {System.get_env("MW_FEATURE_BRAINSTORMING_REMOVAL_CRON", "@midnight"),
-     Mindwendel.Worker.RemoveBrainstormingsAndUsersAfterPeriodWorker}
+    {brainstorming_removal_cron, Mindwendel.Worker.RemoveBrainstormingsAndUsersAfterPeriodWorker}
   ]
 
   # Only add AI cleanup worker if AI is enabled

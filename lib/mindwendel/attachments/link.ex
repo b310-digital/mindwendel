@@ -4,10 +4,10 @@ defmodule Mindwendel.Attachments.Link do
   alias Mindwendel.Brainstormings.Idea
 
   schema "links" do
-    field :url, :string
-    field :title, :string
-    field :description, :string
-    field :img_preview_url, :string
+    field :url, :string, redact: true
+    field :title, :string, redact: true
+    field :description, :string, redact: true
+    field :img_preview_url, :string, redact: true
     belongs_to :idea, Idea
 
     timestamps()

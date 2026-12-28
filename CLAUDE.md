@@ -68,6 +68,17 @@ Important: After every feature, plase execute the following commands and make su
 - `mix format`
 - `mix gettext.extract --merge`
 
+## Logging and Private Data
+
+Ids of brainstormings grant access to them, and ideas, comments, names and uploads are private.
+
+- Never log ids, user input, AI prompts or AI responses. Log counts, status codes and the kind of error.
+- Never log complete objects: no `inspect` of structs, params, requests, responses, exceptions or unknown error reasons. Exception messages and stacktrace arguments can also contain records.
+- Describe errors with `Mindwendel.ErrorDescription.describe/2`, also when the reason is only an atom. Do not call `inspect` in log messages.
+- Mark schema fields with private content as `redact: true`.
+- Check what dependencies log, and check crash reports, not only the `Logger` calls of the app.
+- Use obviously fake ids in tests, e.g. `01010101-0101-0101-0101-010101010101`. Never copy ids from logs, databases or conversations.
+
 ## Key Concepts
 
 - **Brainstorming**: A session where users collaborate

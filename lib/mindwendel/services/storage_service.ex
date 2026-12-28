@@ -1,4 +1,5 @@
 defmodule Mindwendel.Services.StorageService do
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Services.Vault
   require Logger
 
@@ -9,13 +10,14 @@ defmodule Mindwendel.Services.StorageService do
           {:ok, encrypted_file} ->
             store_encrypted_file(filename, encrypted_file, content_type, s3_client)
 
-          {:error, error_message} ->
-            {:error, "Issue while encrypting file: #{inspect(error_message)}"}
+          {:error, reason} ->
+            Logger.error("Issue while encrypting file: #{ErrorDescription.describe(reason)}")
+            {:error, "Issue while encrypting file."}
         end
 
       {:error, reason} ->
-        Logger.error("Failed to read file #{file_path}: #{inspect(reason)}")
-        {:error, "Failed to read file: #{inspect(reason)}"}
+        Logger.error("Failed to read file: #{ErrorDescription.describe(reason)}")
+        {:error, "Failed to read file."}
     end
   end
 
@@ -92,8 +94,9 @@ defmodule Mindwendel.Services.StorageService do
       {:ok, decrypted_file} ->
         {:ok, decrypted_file}
 
-      {:error, error_message} ->
-        {:error, "Issue while decrypting file: #{inspect(error_message)}"}
+      {:error, reason} ->
+        Logger.error("Issue while decrypting file: #{ErrorDescription.describe(reason)}")
+        {:error, "Issue while decrypting file."}
     end
   end
 

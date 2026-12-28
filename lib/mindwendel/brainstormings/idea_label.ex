@@ -7,7 +7,7 @@ defmodule Mindwendel.Brainstormings.IdeaLabel do
   alias Mindwendel.Brainstormings.IdeaIdeaLabel
 
   schema "idea_labels" do
-    field :name, :string
+    field :name, :string, redact: true
     field :color, :string
     field :position_order, :integer
     # See https://hexdocs.pm/ecto/Ecto.Changeset.html#module-the-on_replace-option

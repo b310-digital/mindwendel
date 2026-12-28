@@ -12,7 +12,7 @@ defmodule Mindwendel.Comments do
 
   ## Examples
 
-      iex> get_comment!("0323906b-b496-4778-ae67-1dd779d3de3c")
+      iex> get_comment!("01010101-0101-0101-0101-010101010101")
       %Comment{ ... }
 
   """

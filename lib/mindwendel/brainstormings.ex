@@ -11,6 +11,7 @@ defmodule Mindwendel.Brainstormings do
   alias Mindwendel.Brainstormings.Idea
   alias Mindwendel.Brainstormings.IdeaLabel
   alias Mindwendel.Brainstormings.Lane
+  alias Mindwendel.ErrorDescription
   alias Mindwendel.Ideas
   alias Mindwendel.Lanes
 
@@ -62,10 +63,10 @@ defmodule Mindwendel.Brainstormings do
 
   ## Examples
 
-      iex> get_brainstorming("0323906b-b496-4778-ae67-1dd779d3de3c")
+      iex> get_brainstorming("01010101-0101-0101-0101-010101010101")
       %Brainstorming{ ... }
 
-      iex> get_brainstorming("0323906b-b496-4778-ae67-1dd779d3de3c")
+      iex> get_brainstorming("01010101-0101-0101-0101-010101010101")
       {:error, :not_found}
 
       iex> get_brainstorming("not_a_valid_uuid_string")
@@ -238,8 +239,10 @@ defmodule Mindwendel.Brainstormings do
         delete_brainstorming(brainstorming)
       rescue
         e in RuntimeError ->
-          Logger.error("Error while deleting brainstorming: #{brainstorming.id}")
-          Logger.error(e)
+          Logger.error(
+            "Error while deleting brainstorming: " <>
+              ErrorDescription.describe(e, __STACKTRACE__)
+          )
       end
     end)
 

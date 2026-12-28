@@ -64,7 +64,7 @@ defmodule Mindwendel.BrainstormingsTest do
 
     test "returns an error for a missing brainstorming" do
       assert {:error, :not_found} ==
-               Brainstormings.get_brainstorming("8a4f5d37-28c4-424e-ac4a-5637a41486c4")
+               Brainstormings.get_brainstorming("01010101-0101-0101-0101-010101010101")
     end
 
     test "returns an error for a nil value" do
