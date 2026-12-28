@@ -79,9 +79,34 @@ defmodule Mindwendel.Attachments do
   def delete_attached_file(%File{} = attached_file) do
     if attached_file.path do
       case StorageService.delete_file(attached_file.path) do
-        {:ok} -> Repo.delete(attached_file)
+        {:ok} -> Repo.delete(attached_file, allow_stale: true)
         {:error, message} -> {:error, message}
       end
     end
+  end
+
+  @doc """
+  Deletes all files attached to the ideas of a brainstorming.
+
+  ## Examples
+
+      iex> delete_attached_files_of_brainstorming(brainstorming_id)
+      :ok
+
+      iex> delete_attached_files_of_brainstorming(brainstorming_id)
+      {:error, :attachments_not_deleted}
+
+  """
+  def delete_attached_files_of_brainstorming(brainstorming_id) do
+    files =
+      from file in File,
+        join: idea in assoc(file, :idea),
+        where: idea.brainstorming_id == ^brainstorming_id and not is_nil(file.path)
+
+    # Stops at the first error, as every further file could run into the same timeout
+    deleted? = files |> Repo.all() |> Enum.all?(&match?({:ok, _}, delete_attached_file(&1)))
+
+    # Files can have been uploaded in the meantime
+    if deleted? and not Repo.exists?(files), do: :ok, else: {:error, :attachments_not_deleted}
   end
 end

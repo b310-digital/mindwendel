@@ -6,6 +6,7 @@ defmodule MindwendelWeb.Admin.BrainstormingLive.EditTest do
 
   alias Mindwendel.Brainstormings
   alias Mindwendel.Lanes
+  alias Mindwendel.Services.StorageService
 
   setup do
     brainstorming = Factory.insert!(:brainstorming)
@@ -177,6 +178,40 @@ defmodule MindwendelWeb.Admin.BrainstormingLive.EditTest do
       # reload brainstorming to check for changes:
       lanes = Lanes.get_lanes_for_brainstorming(brainstorming.id)
       assert lanes == []
+    end
+
+    test "deletes the attachments, so that their links are not found", %{
+      conn: conn,
+      brainstorming: brainstorming
+    } do
+      idea =
+        Factory.insert!(:idea, brainstorming: brainstorming, lane: hd(brainstorming.lanes))
+
+      tmp_path = Path.join(System.tmp_dir!(), "#{Ecto.UUID.generate()}.pdf")
+      File.write!(tmp_path, "%PDF-1.4")
+
+      {:ok, path} =
+        StorageService.store_file(Path.basename(tmp_path), tmp_path, "application/pdf")
+
+      on_exit(fn -> Enum.each([tmp_path, Path.join("priv/static", path)], &File.rm/1) end)
+
+      file =
+        Factory.insert!(:file,
+          idea: idea,
+          path: path,
+          name: "a.pdf",
+          file_type: "application/pdf"
+        )
+
+      assert conn |> get(~p"/files/#{file.id}") |> response(200) == "%PDF-1.4"
+
+      {:ok, view, _html} =
+        live(conn, ~p"/admin/brainstormings/#{brainstorming.admin_url_id}/edit")
+
+      view |> element("button", "Empty") |> render_click()
+
+      assert conn |> get(~p"/files/#{file.id}") |> response(404)
+      refute File.exists?(Path.join("priv/static", path))
     end
   end
 
