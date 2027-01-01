@@ -34,7 +34,7 @@ Create a challenge. Ready? Brainstorm. mindwendel helps you to easily brainstorm
 - AI-powered idea generation using OpenAI-compatible LLM APIs
 - Export your generated ideas to html or csv (currently comma separated)
 - German & English Translation files
-- By default, brainstormings are deleted after 30 days to ensure GDPR compliancy
+- By default, brainstormings are deleted after 30 days to ensure GDPR compliance
 
 ![](docs/screenshot.png)
 ![](docs/screenshot2.png)
@@ -128,7 +128,7 @@ mix gettext.extract --merge
 
 ### Setup for Production
 
-- Generate self-signed ssl sertificate for the postgres server on the host machine; the generated files are mounted into the docker container
+- Generate self-signed ssl certificate for the postgres server on the host machine; the generated files are mounted into the docker container
 
   ```bash
   mkdir -p ./ca

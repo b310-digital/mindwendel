@@ -250,7 +250,7 @@ http {
 
 ## Running on Gigalixir
 
-Gigalixir.com is a plattform as a service that fully supports Elixir and Phoenix.
+Gigalixir.com is a platform as a service that fully supports Elixir and Phoenix.
 
 Follow the steps as described in [this guide](https://hexdocs.pm/phoenix/gigalixir.html#content).
 
